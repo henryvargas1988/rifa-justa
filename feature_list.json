@@ -53,7 +53,7 @@
       "title": "Algoritmo de sorteo equilibrado de equipos",
       "description": "Implementar en app/src/domain/ el algoritmo de reparto equilibrado para 2 o más equipos según nivel de rendimiento (1-5) con aleatoriedad controlada.",
       "lane": "sdd",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "Reparte N participantes en K equipos (K >= 2) manteniendo tamaños parejos (diferencia máxima de 1 jugador)",
         "Minimiza la diferencia de nivel total entre equipos y permite variar combinaciones al re-sortear cuando hay empates o permutaciones equivalentes",
