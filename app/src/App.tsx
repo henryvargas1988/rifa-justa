@@ -3,6 +3,7 @@ import { ParticipantInput, type DraftPlayer } from './components/ParticipantInpu
 import { ParticipantList } from './components/ParticipantList';
 import { TeamsResult } from './components/TeamsResult';
 import { drawBalancedTeams, type TeamResult } from './domain/teamBalancer';
+import { shortenToFirstNames } from './domain/textListParser';
 import {
   loadPlayers,
   loadTeamCount,
@@ -64,6 +65,14 @@ export default function App() {
     setDrawError(null);
   }
 
+  function handleShortenNames() {
+    setPlayers((prev) => {
+      const shortened = shortenToFirstNames(prev.map((p) => p.name));
+      return prev.map((p, idx) => ({ ...p, name: shortened[idx] }));
+    });
+    setDrawError(null);
+  }
+
   function handleDraw() {
     const outcome = drawBalancedTeams({ players, teamCount });
     if (!outcome.ok) {
@@ -87,6 +96,7 @@ export default function App() {
         players={players}
         onUpdatePlayer={handleUpdatePlayer}
         onRemovePlayer={handleRemovePlayer}
+        onShortenNames={handleShortenNames}
         onClearAll={handleClearAll}
       />
 

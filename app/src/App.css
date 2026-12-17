@@ -58,6 +58,13 @@ body {
   font-size: 1.05rem;
 }
 
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

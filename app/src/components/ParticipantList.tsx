@@ -4,6 +4,7 @@ interface ParticipantListProps {
   players: readonly StoredPlayer[];
   onUpdatePlayer: (id: string, patch: Partial<Pick<StoredPlayer, 'name' | 'level'>>) => void;
   onRemovePlayer: (id: string) => void;
+  onShortenNames: () => void;
   onClearAll: () => void;
 }
 
@@ -11,6 +12,7 @@ export function ParticipantList({
   players,
   onUpdatePlayer,
   onRemovePlayer,
+  onShortenNames,
   onClearAll,
 }: ParticipantListProps) {
   return (
@@ -18,9 +20,14 @@ export function ParticipantList({
       <div className="panel-header">
         <h2>Participantes ({players.length})</h2>
         {players.length > 0 && (
-          <button type="button" className="btn btn-ghost" onClick={onClearAll}>
-            Limpiar lista
-          </button>
+          <div className="panel-header-actions">
+            <button type="button" className="btn btn-ghost" onClick={onShortenNames}>
+              Solo 1er nombre
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={onClearAll}>
+              Limpiar lista
+            </button>
+          </div>
         )}
       </div>
 

@@ -135,3 +135,35 @@ export function parseParticipantsText(
 
   return { ok: true, players };
 }
+
+/**
+ * Acorta nombres completos al primer nombre (ej. "Walter Esteban Luis Primo" -> "Walter").
+ * Conserva teléfonos internacionales (+...) y desambigua homónimos con inicial del segundo término.
+ */
+export function shortenToFirstNames(names: readonly string[]): string[] {
+  const bases = names.map((raw) => {
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('+')) return trimmed;
+    const parts = trimmed.split(/\s+/);
+    return parts[0] || trimmed;
+  });
+
+  const counts = new Map<string, number>();
+  for (const base of bases) {
+    const key = base.toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return names.map((raw, idx) => {
+    const trimmed = raw.trim();
+    const base = bases[idx];
+    if (!trimmed || trimmed.startsWith('+')) return trimmed;
+    if ((counts.get(base.toLowerCase()) ?? 0) > 1) {
+      const parts = trimmed.split(/\s+/);
+      if (parts.length > 1 && parts[1]) {
+        return `${base} ${parts[1][0].toUpperCase()}.`;
+      }
+    }
+    return base;
+  });
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseParticipantsText } from './textListParser';
+import { parseParticipantsText, shortenToFirstNames } from './textListParser';
 
 describe('parseParticipantsText - validaciones y errores', () => {
   it('rechaza defaultLevel fuera de 1..5 o no entero', () => {
@@ -185,6 +185,23 @@ describe('parseParticipantsText - formatos de lista', () => {
       'Daniel Dskf Compa Esteban Primo',
       'Betho Luis Primo',
       'Victor Gerald',
+    ]);
+  });
+
+  it('acorta al primer nombre conservando teléfonos y desambiguando homónimos', () => {
+    const shortened = shortenToFirstNames([
+      'Walter Esteban Luis Primo',
+      'Gabo Express',
+      '+506 85831390',
+      'Daniel Dskf Compa Esteban Primo',
+      'Daniel Rojas',
+    ]);
+    expect(shortened).toEqual([
+      'Walter',
+      'Gabo',
+      '+506 85831390',
+      'Daniel D.',
+      'Daniel R.',
     ]);
   });
 });
