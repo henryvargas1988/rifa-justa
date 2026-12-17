@@ -109,7 +109,7 @@
       "title": "Configuración PWA offline para iOS/Android y deploy en Cloudflare Pages",
       "description": "Configurar manifest web, iconos, meta tags de iOS standalone, Service Worker offline-first y guía/configuración de despliegue para Cloudflare Pages.",
       "lane": "fast",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "El build genera manifest.webmanifest válido, iconos y Service Worker que cachea la app para funcionar offline",
         "Incluye meta tags apple-mobile-web-app-capable y viewport adecuados para iOS Safari",

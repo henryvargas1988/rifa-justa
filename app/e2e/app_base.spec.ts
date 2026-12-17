@@ -98,3 +98,37 @@ test('importación desde foto: valida error y permite editar vista previa antes 
   await expect(page.getByLabel('Nombre de Jabón')).toHaveValue('Jabón');
   expect(consoleErrors).toEqual([]);
 });
+
+test('PWA: expone manifest válido, meta tags de iOS y registra Service Worker', async ({
+  page,
+  request,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  const manifestRes = await request.get('/manifest.webmanifest');
+  expect(manifestRes.status()).toBe(200);
+  const manifest = await manifestRes.json();
+  expect(manifest.short_name).toBe('RifaJusta');
+  expect(manifest.display).toBe('standalone');
+
+  await page.goto('/');
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+    'content',
+    'yes',
+  );
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+    'href',
+    '/apple-touch-icon.png',
+  );
+
+  const swRegistered = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return false;
+    const reg = await navigator.serviceWorker.ready;
+    return Boolean(reg && reg.active);
+  });
+  expect(swRegistered).toBe(true);
+  expect(consoleErrors).toEqual([]);
+});
