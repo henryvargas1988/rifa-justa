@@ -3,6 +3,20 @@ export interface ParsedPlayer {
   level: number;
 }
 
+export interface DetailedParsedPlayer extends ParsedPlayer {
+  hasExplicitLevel: boolean;
+}
+
+export type DetailedParseOutcome =
+  | {
+      ok: true;
+      players: DetailedParsedPlayer[];
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
 export interface ParseOptions {
   defaultLevel?: number;
 }
@@ -52,19 +66,25 @@ function cleanLeadingPrefixes(raw: string): string {
 function extractNameAndLevel(
   token: string,
   defaultLevel: number,
-): ParsedPlayer | null {
+): DetailedParsedPlayer | null {
   let text = cleanLeadingPrefixes(token);
   if (!text) return null;
 
   if (PHONE_NUMBER_RE.test(text)) {
-    return { name: text.replace(/\s{2,}/g, ' ').trim(), level: defaultLevel };
+    return {
+      name: text.replace(/\s{2,}/g, ' ').trim(),
+      level: defaultLevel,
+      hasExplicitLevel: false,
+    };
   }
 
   let level = defaultLevel;
+  let hasExplicitLevel = false;
   for (const pattern of TRAILING_LEVEL_PATTERNS) {
     const match = text.match(pattern);
     if (match) {
       level = Number(match[1]);
+      hasExplicitLevel = true;
       text = text.slice(0, match.index).trim();
       break;
     }
@@ -78,17 +98,16 @@ function extractNameAndLevel(
     return null;
   }
 
-  return { name: text, level };
+  return { name: text, level, hasExplicitLevel };
 }
 
 /**
- * Extrae participantes (nombre limpio y nivel 1..5) desde texto libre,
- * listas de WhatsApp, numeraciones, viñetas, capturas OCR o elementos separados por comas.
+ * Extrae participantes indicando si cada nivel venía explícito en el texto o fue asignado por defecto.
  */
-export function parseParticipantsText(
+export function parseParticipantsDetailed(
   input: string,
   options: ParseOptions = {},
-): ParseOutcome {
+): DetailedParseOutcome {
   const defaultLevel = options.defaultLevel ?? 3;
   if (!Number.isInteger(defaultLevel) || defaultLevel < 1 || defaultLevel > 5) {
     return {
@@ -104,7 +123,7 @@ export function parseParticipantsText(
     };
   }
 
-  const players: ParsedPlayer[] = [];
+  const players: DetailedParsedPlayer[] = [];
   const lines = input.split(/\r?\n/);
 
   for (const rawLine of lines) {
@@ -134,6 +153,24 @@ export function parseParticipantsText(
   }
 
   return { ok: true, players };
+}
+
+/**
+ * Extrae participantes (nombre limpio y nivel 1..5) desde texto libre,
+ * listas de WhatsApp, numeraciones, viñetas, capturas OCR o elementos separados por comas.
+ */
+export function parseParticipantsText(
+  input: string,
+  options: ParseOptions = {},
+): ParseOutcome {
+  const detailed = parseParticipantsDetailed(input, options);
+  if (!detailed.ok) {
+    return detailed;
+  }
+  return {
+    ok: true,
+    players: detailed.players.map(({ name, level }) => ({ name, level })),
+  };
 }
 
 /**

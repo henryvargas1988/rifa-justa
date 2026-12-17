@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadPlayers, loadTeamCount, savePlayers, saveTeamCount } from './storage';
+import {
+  loadPlayers,
+  loadRoster,
+  loadTeamCount,
+  savePlayers,
+  saveRoster,
+  saveTeamCount,
+  upsertRosterEntries,
+} from './storage';
 
 describe('storage service', () => {
   beforeEach(() => {
@@ -37,5 +45,20 @@ describe('storage service', () => {
 
     window.localStorage.setItem('rifa_justa_team_count_v1', '1');
     expect(loadTeamCount()).toBe(2);
+  });
+
+  it('persiste y actualiza el catálogo reutilizable independientemente de la lista activa', () => {
+    const initial = upsertRosterEntries([], [
+      { name: 'Gabo', level: 5 },
+      { name: 'Walter', level: 4 },
+    ]);
+    saveRoster(initial);
+
+    const updated = upsertRosterEntries(loadRoster(), [{ name: 'gabo', level: 4 }]);
+    saveRoster(updated);
+
+    const loaded = loadRoster();
+    expect(loaded).toHaveLength(2);
+    expect(loaded.find((e) => e.name.toLowerCase() === 'gabo')?.level).toBe(4);
   });
 });

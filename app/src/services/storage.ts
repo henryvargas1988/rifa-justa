@@ -1,3 +1,5 @@
+import { normalizePlayerKey, type RosterEntry } from '../domain/rosterMatcher';
+
 export interface StoredPlayer {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export interface StoredPlayer {
 
 const PLAYERS_KEY = 'rifa_justa_players_v1';
 const TEAM_COUNT_KEY = 'rifa_justa_team_count_v1';
+const ROSTER_KEY = 'rifa_justa_roster_v1';
 
 function isValidPlayer(value: unknown): value is StoredPlayer {
   if (!value || typeof value !== 'object') return false;
@@ -60,4 +63,62 @@ export function saveTeamCount(teamCount: number): void {
   } catch {
     // Ignorar fallo de cuota.
   }
+}
+
+function isValidRosterEntry(value: unknown): value is RosterEntry {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.name === 'string' &&
+    item.name.trim().length > 0 &&
+    typeof item.level === 'number' &&
+    Number.isInteger(item.level) &&
+    item.level >= 1 &&
+    item.level <= 5 &&
+    typeof item.updatedAt === 'number'
+  );
+}
+
+export function loadRoster(): RosterEntry[] {
+  try {
+    const raw = window.localStorage.getItem(ROSTER_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidRosterEntry);
+  } catch {
+    return [];
+  }
+}
+
+export function saveRoster(roster: readonly RosterEntry[]): void {
+  try {
+    window.localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
+  } catch {
+    // Ignorar fallo de cuota.
+  }
+}
+
+export function upsertRosterEntries(
+  currentRoster: readonly RosterEntry[],
+  players: readonly Pick<StoredPlayer, 'name' | 'level'>[],
+): RosterEntry[] {
+  const byKey = new Map<string, RosterEntry>();
+  for (const entry of currentRoster) {
+    byKey.set(normalizePlayerKey(entry.name), entry);
+  }
+
+  const now = Date.now();
+  for (const player of players) {
+    const trimmed = player.name.trim();
+    if (!trimmed) continue;
+    if (!Number.isInteger(player.level) || player.level < 1 || player.level > 5) continue;
+    byKey.set(normalizePlayerKey(trimmed), {
+      name: trimmed,
+      level: player.level,
+      updatedAt: now,
+    });
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }

@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react';
 import { ParticipantInput, type DraftPlayer } from './components/ParticipantInput';
 import { ParticipantList } from './components/ParticipantList';
 import { TeamsResult } from './components/TeamsResult';
+import { normalizePlayerKey, type RosterEntry } from './domain/rosterMatcher';
 import { generateDrawOptions, type DrawOption } from './domain/teamBalancer';
 import { shortenToFirstNames } from './domain/textListParser';
 import {
   loadPlayers,
+  loadRoster,
   loadTeamCount,
   savePlayers,
+  saveRoster,
   saveTeamCount,
+  upsertRosterEntries,
   type StoredPlayer,
 } from './services/storage';
 
@@ -21,6 +25,7 @@ function createPlayerId(): string {
 
 export default function App() {
   const [players, setPlayers] = useState<StoredPlayer[]>(() => loadPlayers());
+  const [roster, setRoster] = useState<RosterEntry[]>(() => loadRoster());
   const [teamCount, setTeamCount] = useState<number>(() => loadTeamCount(2));
   const [optionCount, setOptionCount] = useState<number>(1);
   const [drawOptions, setDrawOptions] = useState<DrawOption[] | null>(null);
@@ -29,6 +34,10 @@ export default function App() {
   useEffect(() => {
     savePlayers(players);
   }, [players]);
+
+  useEffect(() => {
+    saveRoster(roster);
+  }, [roster]);
 
   useEffect(() => {
     saveTeamCount(teamCount);
@@ -41,6 +50,7 @@ export default function App() {
       level: d.level,
     }));
     setPlayers((prev) => (mode === 'replace' ? newItems : [...prev, ...newItems]));
+    setRoster((prev) => upsertRosterEntries(prev, newItems));
     setDrawError(null);
   }
 
@@ -48,7 +58,14 @@ export default function App() {
     id: string,
     patch: Partial<Pick<StoredPlayer, 'name' | 'level'>>,
   ) {
-    setPlayers((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+    setPlayers((prev) => {
+      const next = prev.map((p) => (p.id === id ? { ...p, ...patch } : p));
+      const updated = next.find((p) => p.id === id);
+      if (updated && updated.name.trim()) {
+        setRoster((prevRoster) => upsertRosterEntries(prevRoster, [updated]));
+      }
+      return next;
+    });
     setDrawError(null);
   }
 
@@ -71,6 +88,23 @@ export default function App() {
     setDrawError(null);
   }
 
+  function handleAddFromRoster(entry: RosterEntry) {
+    setPlayers((prev) => [
+      ...prev,
+      { id: createPlayerId(), name: entry.name, level: entry.level },
+    ]);
+    setDrawError(null);
+  }
+
+  function handleRemoveFromRoster(name: string) {
+    const targetKey = normalizePlayerKey(name);
+    setRoster((prev) => prev.filter((e) => normalizePlayerKey(e.name) !== targetKey));
+  }
+
+  function handleClearRoster() {
+    setRoster([]);
+  }
+
   function handleDraw() {
     const outcome = generateDrawOptions({ players, teamCount, optionCount });
     if (!outcome.ok) {
@@ -88,14 +122,18 @@ export default function App() {
         <p className="app-subtitle">Sorteo equilibrado de equipos</p>
       </header>
 
-      <ParticipantInput onAddPlayers={handleAddPlayers} />
+      <ParticipantInput roster={roster} onAddPlayers={handleAddPlayers} />
 
       <ParticipantList
         players={players}
+        roster={roster}
         onUpdatePlayer={handleUpdatePlayer}
         onRemovePlayer={handleRemovePlayer}
         onShortenNames={handleShortenNames}
         onClearAll={handleClearAll}
+        onAddFromRoster={handleAddFromRoster}
+        onRemoveFromRoster={handleRemoveFromRoster}
+        onClearRoster={handleClearRoster}
       />
 
       <section className="panel draw-controls" aria-label="Configuración del sorteo">

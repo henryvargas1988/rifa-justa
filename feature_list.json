@@ -143,6 +143,20 @@
         "Pruebas unitarias reales en Vitest cubren la salida sucia de WhatsApp y el preprocesamiento",
         "./init.sh termina en verde"
       ]
+    },
+    {
+      "id": "010",
+      "name": "known_players_roster",
+      "title": "Catálogo reutilizable de jugadores y autocompletado de nivel",
+      "description": "Persistir un catálogo local de jugadores conocidos (nombre y nivel) independiente de la lista del partido, autocompletar niveles al importar texto o foto y permitir reutilizarlos o administrarlos desde la UI.",
+      "lane": "fast",
+      "status": "done",
+      "acceptance": [
+        "storage.ts persiste el catálogo de jugadores conocidos de forma independiente a la lista activa (sobrevive a Limpiar lista)",
+        "rosterMatcher.ts detecta coincidencias exactas sin tildes/mayúsculas, por primer nombre sin ambigüedad y tolerancia conservadora de OCR",
+        "Al importar por texto o foto sin nivel explícito, se asigna automáticamente el nivel del catálogo si hay coincidencia",
+        "La UI permite ver/reutilizar/eliminar jugadores del catálogo guardado y ./init.sh termina en verde"
+      ]
     }
   ]
 }

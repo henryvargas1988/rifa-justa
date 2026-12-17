@@ -1,5 +1,10 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { parseParticipantsText, shortenToFirstNames } from '../domain/textListParser';
+import {
+  applyRosterLevels,
+  matchRosterLevel,
+  type RosterEntry,
+} from '../domain/rosterMatcher';
+import { parseParticipantsDetailed, shortenToFirstNames } from '../domain/textListParser';
 import { extractTextFromImage, type OcrProgress } from '../services/ocr';
 
 export interface DraftPlayer {
@@ -8,12 +13,13 @@ export interface DraftPlayer {
 }
 
 interface ParticipantInputProps {
+  roster: readonly RosterEntry[];
   onAddPlayers: (players: DraftPlayer[], mode: 'append' | 'replace') => void;
 }
 
 type InputMode = 'single' | 'paste' | 'photo';
 
-export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
+export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps) {
   const [mode, setMode] = useState<InputMode>('single');
   const [name, setName] = useState('');
   const [level, setLevel] = useState(3);
@@ -23,11 +29,21 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function switchMode(nextMode: InputMode) {
     setMode(nextMode);
     setError(null);
+    setInfoMessage(null);
+  }
+
+  function handleNameChange(nextName: string) {
+    setName(nextName);
+    const matched = matchRosterLevel(nextName, roster);
+    if (matched !== null) {
+      setLevel(matched);
+    }
   }
 
   function handleSingleSubmit(event: FormEvent) {
@@ -38,25 +54,38 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
       return;
     }
     setError(null);
+    setInfoMessage(null);
     onAddPlayers([{ name: trimmed, level }], 'append');
     setName('');
   }
 
   function handleTextImport(rawText: string, importMode: 'append' | 'replace', fromOcr: boolean) {
-    const parsed = parseParticipantsText(rawText, { defaultLevel });
+    const parsed = parseParticipantsDetailed(rawText, { defaultLevel });
     if (!parsed.ok) {
       setError(parsed.error);
       return;
     }
-    const finalPlayers = firstNameOnly
+
+    const withShortNames = firstNameOnly
       ? (() => {
           const shortNames = shortenToFirstNames(parsed.players.map((p) => p.name));
           return parsed.players.map((p, idx) => ({ ...p, name: shortNames[idx] }));
         })()
       : parsed.players;
 
+    const resolved = applyRosterLevels(withShortNames, roster);
+    const matchedCount = resolved.filter((p) => p.matchedFromRoster).length;
+
     setError(null);
-    onAddPlayers(finalPlayers, importMode);
+    setInfoMessage(
+      matchedCount > 0
+        ? `Se autocompletó el nivel de ${matchedCount} ${matchedCount === 1 ? 'jugador guardado' : 'jugadores guardados'}.`
+        : null,
+    );
+    onAddPlayers(
+      resolved.map(({ name: n, level: l }) => ({ name: n, level: l })),
+      importMode,
+    );
     if (fromOcr) {
       setOcrPreviewText(null);
       setOcrProgress(null);
@@ -87,7 +116,7 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
       return;
     }
 
-    const parsed = parseParticipantsText(ocrResult.text, { defaultLevel });
+    const parsed = parseParticipantsDetailed(ocrResult.text, { defaultLevel });
     if (!parsed.ok) {
       setOcrProgress(null);
       setError('No se reconocieron nombres válidos en la imagen. Prueba con una foto más clara.');
@@ -98,10 +127,13 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
       ? shortenToFirstNames(parsed.players.map((p) => p.name))
       : parsed.players.map((p) => p.name);
 
-    const formattedPreview = parsed.players
-      .map((p, idx) =>
-        p.level === defaultLevel ? shortNames[idx] : `${shortNames[idx]} (${p.level})`,
-      )
+    const withRoster = applyRosterLevels(
+      parsed.players.map((p, idx) => ({ ...p, name: shortNames[idx] })),
+      roster,
+    );
+
+    const formattedPreview = withRoster
+      .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
       .join('\n');
     setOcrPreviewText(formattedPreview);
   }
@@ -146,7 +178,7 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
             placeholder="Nombre del jugador"
             aria-label="Nombre del jugador"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => handleNameChange(e.target.value)}
           />
           <select
             className="level-select"
@@ -286,6 +318,12 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
             </div>
           )}
         </div>
+      )}
+
+      {infoMessage && (
+        <p className="status-ok" role="status">
+          {infoMessage}
+        </p>
       )}
 
       {error && (

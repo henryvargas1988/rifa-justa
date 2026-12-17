@@ -1,19 +1,28 @@
+import type { RosterEntry } from '../domain/rosterMatcher';
 import type { StoredPlayer } from '../services/storage';
 
 interface ParticipantListProps {
   players: readonly StoredPlayer[];
+  roster: readonly RosterEntry[];
   onUpdatePlayer: (id: string, patch: Partial<Pick<StoredPlayer, 'name' | 'level'>>) => void;
   onRemovePlayer: (id: string) => void;
   onShortenNames: () => void;
   onClearAll: () => void;
+  onAddFromRoster: (entry: RosterEntry) => void;
+  onRemoveFromRoster: (name: string) => void;
+  onClearRoster: () => void;
 }
 
 export function ParticipantList({
   players,
+  roster,
   onUpdatePlayer,
   onRemovePlayer,
   onShortenNames,
   onClearAll,
+  onAddFromRoster,
+  onRemoveFromRoster,
+  onClearRoster,
 }: ParticipantListProps) {
   return (
     <section className="panel" aria-label="Lista de participantes">
@@ -69,6 +78,44 @@ export function ParticipantList({
             </li>
           ))}
         </ul>
+      )}
+
+      {roster.length > 0 && (
+        <details className="roster-drawer">
+          <summary>Jugadores guardados ({roster.length})</summary>
+          <div className="roster-body">
+            <ul className="roster-list">
+              {roster.map((entry) => (
+                <li key={entry.name} className="roster-row">
+                  <span className="roster-name">
+                    {entry.name} <small className="roster-lvl">N{entry.level}</small>
+                  </span>
+                  <div className="roster-actions">
+                    <button
+                      type="button"
+                      className="btn-roster-add"
+                      aria-label={`Reutilizar a ${entry.name}`}
+                      onClick={() => onAddFromRoster(entry)}
+                    >
+                      + Agregar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-roster-del"
+                      aria-label={`Olvidar a ${entry.name}`}
+                      onClick={() => onRemoveFromRoster(entry.name)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn btn-ghost" onClick={onClearRoster}>
+              Limpiar catálogo guardado
+            </button>
+          </div>
+        </details>
       )}
     </section>
   );

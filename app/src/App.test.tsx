@@ -117,6 +117,31 @@ describe('App - flujo principal de participantes y sorteo', () => {
     expect(screen.getAllByText(/Diferencia máxima de nivel/i).length).toBeGreaterThan(0);
   });
 
+  it('conserva jugadores en el catálogo al limpiar lista y autocompleta niveles al importar', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Gabo 5\nWalter 4' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+
+    // Limpiar la lista del partido no borra el catálogo guardado
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar lista' }));
+    expect(screen.getByText('Participantes (0)')).toBeInTheDocument();
+    expect(screen.getByText('Jugadores guardados (2)')).toBeInTheDocument();
+
+    // Importar lista nueva sin niveles -> autocompleta Gabo (5) y Walter (4)
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Gabo\nWalter\nNuevo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+
+    expect(screen.getByLabelText('Nivel de Gabo')).toHaveValue('5');
+    expect(screen.getByLabelText('Nivel de Walter')).toHaveValue('4');
+    expect(screen.getByLabelText('Nivel de Nuevo')).toHaveValue('3');
+  });
+
   it('importa participantes desde foto con vista previa editable y valida archivos no imagen', async () => {
     (
       window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown }
