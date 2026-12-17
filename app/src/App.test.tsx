@@ -89,7 +89,32 @@ describe('App - flujo principal de participantes y sorteo', () => {
     });
     expect(writeText.mock.calls[0][0]).toContain('EQUIPO 1');
     expect(writeText.mock.calls[0][0]).toContain('EQUIPO 2');
+    expect(writeText.mock.calls[0][0]).not.toMatch(/Nivel|Prom|N4|N3/i);
     expect(screen.getByRole('button', { name: '¡Copiado!' })).toBeInTheDocument();
+  });
+
+  it('genera múltiples opciones y oculta niveles por defecto salvo que se active la vista previa', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Adrian 5, Walter 4, Mino 3, Betho 2, Gabo 3, Mario 4' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar opciones' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear equipos' }));
+
+    expect(screen.getByRole('heading', { name: 'OPCIÓN 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'OPCIÓN 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descargar todas (1 imagen)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descargar por separado' })).toBeInTheDocument();
+
+    // Por defecto no muestra niveles en las tarjetas
+    expect(screen.queryByText(/Diferencia máxima de nivel/i)).not.toBeInTheDocument();
+
+    // Al activar vista previa, muestra las métricas de balance
+    fireEvent.click(screen.getByLabelText('Mostrar niveles (solo vista previa)'));
+    expect(screen.getAllByText(/Diferencia máxima de nivel/i).length).toBeGreaterThan(0);
   });
 
   it('importa participantes desde foto con vista previa editable y valida archivos no imagen', async () => {

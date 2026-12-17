@@ -29,3 +29,7 @@ al cerrar la sesión; no reescribas entradas viejas.
 - 2026-12-17 19:53 UTC — feature 007 cerrada (fast)
 
 - 2026-12-17 19:57 UTC — feature 009 cerrada (fast)
+
+- 2026-12-17 20:06 UTC — spec aprobada por humano, feature 008 -> in_progress
+
+- 2026-12-17 20:08 UTC — feature 008 cerrada (sdd)

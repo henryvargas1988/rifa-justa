@@ -132,3 +132,34 @@ test('PWA: expone manifest válido, meta tags de iOS y registra Service Worker',
   expect(swRegistered).toBe(true);
   expect(consoleErrors).toEqual([]);
 });
+
+test('multi-opción y exportación de imagen JPG combinada sin errores de consola', async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Pegar lista' }).click();
+  await page
+    .getByLabel('Texto de lista de participantes')
+    .fill('Adrian 5\nMino 4\nWalter 3\nBetho 2\nGabo 4\nMario 3');
+  await page.getByRole('button', { name: 'Importar lista' }).click();
+
+  await page.getByRole('button', { name: 'Aumentar opciones' }).click();
+  await page.getByRole('button', { name: 'Sortear equipos' }).click();
+
+  await expect(page.getByRole('heading', { name: 'OPCIÓN 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'OPCIÓN 2' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'JPG' }).click();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar todas (1 imagen)' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('rifajusta-opciones.jpg');
+
+  expect(consoleErrors).toEqual([]);
+});

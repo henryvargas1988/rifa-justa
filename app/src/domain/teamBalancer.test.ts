@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawBalancedTeams, type Player } from './teamBalancer';
+import { drawBalancedTeams, generateDrawOptions, type Player } from './teamBalancer';
 
 function seededRng(seed: number): () => number {
   let state = seed >>> 0;
@@ -192,5 +192,46 @@ describe('drawBalancedTeams - reparto y equilibrio', () => {
     }
 
     expect(signatures.size).toBeGreaterThan(1);
+  });
+});
+
+describe('generateDrawOptions - múltiples opciones', () => {
+  it('rechaza optionCount menor a 1 o no entero', () => {
+    const players: Player[] = [
+      { name: 'Adrian', level: 3 },
+      { name: 'Walter', level: 3 },
+    ];
+    expect(generateDrawOptions({ players, teamCount: 2, optionCount: 0 }).ok).toBe(false);
+    expect(generateDrawOptions({ players, teamCount: 2, optionCount: 1.5 }).ok).toBe(false);
+  });
+
+  it('genera M opciones enumeradas y procura combinaciones distintas entre sí', () => {
+    const players: Player[] = [
+      { name: 'Adrian', level: 3 },
+      { name: 'Mino', level: 3 },
+      { name: 'Walter', level: 3 },
+      { name: 'Betho', level: 3 },
+      { name: 'Gabo', level: 3 },
+      { name: 'Mario', level: 3 },
+      { name: 'Fer', level: 3 },
+      { name: 'Daniel', level: 3 },
+    ];
+
+    const res = generateDrawOptions({
+      players,
+      teamCount: 2,
+      optionCount: 3,
+      rng: seededRng(123),
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.options).toHaveLength(3);
+    expect(res.options.map((o) => o.optionIndex)).toEqual([1, 2, 3]);
+    for (const opt of res.options) {
+      expect(opt.teams).toHaveLength(2);
+      expect(opt.maxLevelDiff).toBe(0);
+    }
   });
 });

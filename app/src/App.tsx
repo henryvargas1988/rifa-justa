@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ParticipantInput, type DraftPlayer } from './components/ParticipantInput';
 import { ParticipantList } from './components/ParticipantList';
 import { TeamsResult } from './components/TeamsResult';
-import { drawBalancedTeams, type TeamResult } from './domain/teamBalancer';
+import { generateDrawOptions, type DrawOption } from './domain/teamBalancer';
 import { shortenToFirstNames } from './domain/textListParser';
 import {
   loadPlayers,
@@ -22,10 +22,8 @@ function createPlayerId(): string {
 export default function App() {
   const [players, setPlayers] = useState<StoredPlayer[]>(() => loadPlayers());
   const [teamCount, setTeamCount] = useState<number>(() => loadTeamCount(2));
-  const [drawResult, setDrawResult] = useState<{
-    teams: TeamResult[];
-    maxLevelDiff: number;
-  } | null>(null);
+  const [optionCount, setOptionCount] = useState<number>(1);
+  const [drawOptions, setDrawOptions] = useState<DrawOption[] | null>(null);
   const [drawError, setDrawError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,7 +59,7 @@ export default function App() {
 
   function handleClearAll() {
     setPlayers([]);
-    setDrawResult(null);
+    setDrawOptions(null);
     setDrawError(null);
   }
 
@@ -74,13 +72,13 @@ export default function App() {
   }
 
   function handleDraw() {
-    const outcome = drawBalancedTeams({ players, teamCount });
+    const outcome = generateDrawOptions({ players, teamCount, optionCount });
     if (!outcome.ok) {
       setDrawError(outcome.error);
       return;
     }
     setDrawError(null);
-    setDrawResult({ teams: outcome.teams, maxLevelDiff: outcome.maxLevelDiff });
+    setDrawOptions(outcome.options);
   }
 
   return (
@@ -127,8 +125,34 @@ export default function App() {
           </div>
         </div>
 
+        <div className="team-count-row">
+          <span className="team-count-label">Opciones a generar</span>
+          <div className="stepper">
+            <button
+              type="button"
+              className="btn-stepper"
+              aria-label="Disminuir opciones"
+              disabled={optionCount <= 1}
+              onClick={() => setOptionCount((o) => Math.max(1, o - 1))}
+            >
+              −
+            </button>
+            <span className="stepper-value" aria-live="polite">
+              {optionCount}
+            </span>
+            <button
+              type="button"
+              className="btn-stepper"
+              aria-label="Aumentar opciones"
+              onClick={() => setOptionCount((o) => Math.min(5, o + 1))}
+            >
+              +
+            </button>
+          </div>
+        </div>
+
         <button type="button" className="btn btn-primary btn-draw" onClick={handleDraw}>
-          {drawResult ? 'Re-sortear equipos' : 'Sortear equipos'}
+          {drawOptions ? 'Re-sortear equipos' : 'Sortear equipos'}
         </button>
 
         {drawError && (
@@ -138,9 +162,7 @@ export default function App() {
         )}
       </section>
 
-      {drawResult && (
-        <TeamsResult teams={drawResult.teams} maxLevelDiff={drawResult.maxLevelDiff} />
-      )}
+      {drawOptions && <TeamsResult options={drawOptions} />}
     </main>
   );
 }

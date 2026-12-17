@@ -122,7 +122,7 @@
       "title": "Múltiples opciones de sorteo y exportación en imagen (PNG/JPG) y compartir",
       "description": "Permitir generar 1 o varias opciones de sorteo equilibrado y exportarlas mediante HTML5 Canvas con estilo visual de tarjetas contrastadas, en una imagen combinada o imágenes individuales (PNG/JPG), con botón de compartir.",
       "lane": "sdd",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "Permite elegir cuántas opciones generar (1 o más) y las muestra con el estilo de tarjetas contrastadas por equipo",
         "Permite descargar en PNG o JPG ya sea una imagen única con todas las opciones o imágenes independientes por opción",

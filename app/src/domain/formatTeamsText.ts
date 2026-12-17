@@ -1,14 +1,22 @@
-import type { TeamResult } from './teamBalancer';
+import type { DrawOption } from './teamBalancer';
 
 /**
- * Formatea los equipos sorteados en texto plano listo para compartir por WhatsApp u otra app.
+ * Formatea una o varias opciones de equipos en texto plano para compartir,
+ * omitiendo niveles individuales y promedios para evitar polémicas.
  */
-export function formatTeamsText(teams: readonly TeamResult[]): string {
-  return teams
-    .map((team) => {
-      const header = `EQUIPO ${team.index} (Nivel ${team.totalLevel} · Prom ${team.averageLevel})`;
-      const lines = team.players.map((player) => `- ${player.name}`);
-      return [header, ...lines].join('\n');
+export function formatOptionsText(options: readonly DrawOption[]): string {
+  const showOptionHeader = options.length > 1;
+  return options
+    .map((opt) => {
+      const teamsBlock = opt.teams
+        .map((team) => {
+          const header = `EQUIPO ${team.index}`;
+          const lines = team.players.map((player) => `- ${player.name}`);
+          return [header, ...lines].join('\n');
+        })
+        .join('\n\n');
+
+      return showOptionHeader ? `OPCIÓN ${opt.optionIndex}\n${teamsBlock}` : teamsBlock;
     })
-    .join('\n\n');
+    .join('\n\n──────────\n\n');
 }

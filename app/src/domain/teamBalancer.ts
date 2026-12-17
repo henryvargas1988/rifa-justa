@@ -201,3 +201,84 @@ export function drawBalancedTeams({
 
   return { ok: true, teams, maxLevelDiff };
 }
+
+export interface DrawOption {
+  optionIndex: number;
+  teams: TeamResult[];
+  maxLevelDiff: number;
+}
+
+export interface MultiDrawOptions {
+  players: Player[];
+  teamCount: number;
+  optionCount: number;
+  rng?: () => number;
+}
+
+export type MultiDrawOutcome =
+  | {
+      ok: true;
+      options: DrawOption[];
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+function optionSignature(teams: readonly TeamResult[]): string {
+  return teams
+    .map((t) =>
+      t.players
+        .map((p) => p.name.trim().toLowerCase())
+        .sort()
+        .join(','),
+    )
+    .sort()
+    .join('|');
+}
+
+/**
+ * Genera M >= 1 opciones de sorteo equilibrado procurando combinaciones distintas entre sí.
+ */
+export function generateDrawOptions({
+  players,
+  teamCount,
+  optionCount,
+  rng = Math.random,
+}: MultiDrawOptions): MultiDrawOutcome {
+  if (!Number.isInteger(optionCount) || optionCount < 1) {
+    return { ok: false, error: 'Se requiere al menos 1 opción de sorteo (número entero).' };
+  }
+
+  const options: DrawOption[] = [];
+  const seen = new Set<string>();
+  const maxAttemptsPerOption = 12;
+
+  for (let i = 0; i < optionCount; i++) {
+    let chosen: { teams: TeamResult[]; maxLevelDiff: number } | null = null;
+
+    for (let attempt = 0; attempt < maxAttemptsPerOption; attempt++) {
+      const outcome = drawBalancedTeams({ players, teamCount, rng });
+      if (!outcome.ok) {
+        return { ok: false, error: outcome.error };
+      }
+
+      const sig = optionSignature(outcome.teams);
+      chosen = { teams: outcome.teams, maxLevelDiff: outcome.maxLevelDiff };
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        break;
+      }
+    }
+
+    if (chosen) {
+      options.push({
+        optionIndex: i + 1,
+        teams: chosen.teams,
+        maxLevelDiff: chosen.maxLevelDiff,
+      });
+    }
+  }
+
+  return { ok: true, options };
+}
