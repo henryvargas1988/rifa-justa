@@ -1,10 +1,94 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
-describe('App base', () => {
-  it('renderiza el título RifaJusta y su subtítulo', () => {
+describe('App - flujo principal de participantes y sorteo', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('renderiza el título RifaJusta, permite agregar jugadores manualmente y sortear', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'RifaJusta' })).toBeInTheDocument();
-    expect(screen.getByText('Sorteo equilibrado de equipos')).toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText('Nombre del jugador');
+    const levelSelect = screen.getByLabelText('Nivel del jugador');
+    const addBtn = screen.getByRole('button', { name: 'Agregar' });
+
+    fireEvent.change(nameInput, { target: { value: 'Adrian' } });
+    fireEvent.change(levelSelect, { target: { value: '5' } });
+    fireEvent.click(addBtn);
+
+    fireEvent.change(nameInput, { target: { value: 'Walter' } });
+    fireEvent.change(levelSelect, { target: { value: '4' } });
+    fireEvent.click(addBtn);
+
+    expect(screen.getByText('Participantes (2)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear equipos' }));
+
+    expect(screen.getByRole('heading', { name: 'EQUIPO 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'EQUIPO 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Re-sortear equipos' })).toBeInTheDocument();
+  });
+
+  it('importa lista pegada, permite editar, muestra errores explícitos y persiste en localStorage', () => {
+    const { unmount } = render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    const textarea = screen.getByLabelText('Texto de lista de participantes');
+
+    // Error explícito si está vacío
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/no se encontraron participantes/i);
+
+    fireEvent.change(textarea, {
+      target: { value: '1. Mino (4)\n2. Betho 3\n3. Gabo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+
+    expect(screen.getByText('Participantes (3)')).toBeInTheDocument();
+
+    // Editar nombre y nivel de Gabo
+    const gaboInput = screen.getByLabelText('Nombre de Gabo');
+    fireEvent.change(gaboInput, { target: { value: 'Gabriel' } });
+    expect(screen.getByDisplayValue('Gabriel')).toBeInTheDocument();
+
+    // Aumentar a 4 equipos y verificar error por falta de jugadores
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar equipos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar equipos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear equipos' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/al menos 4 participantes/i);
+
+    // Recargar componente y verificar persistencia
+    unmount();
+    render(<App />);
+    expect(screen.getByText('Participantes (3)')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Gabriel')).toBeInTheDocument();
+  });
+
+  it('copia el resultado formateado al portapapeles', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Adrian 4, Walter 4, Mino 3, Betho 3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear equipos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar texto' }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+    expect(writeText.mock.calls[0][0]).toContain('EQUIPO 1');
+    expect(writeText.mock.calls[0][0]).toContain('EQUIPO 2');
+    expect(screen.getByRole('button', { name: '¡Copiado!' })).toBeInTheDocument();
   });
 });

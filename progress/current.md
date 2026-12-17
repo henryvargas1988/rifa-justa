@@ -6,9 +6,9 @@ Carril:
 
 ## Plan
 
-- Siguiente feature: `005` (`participants_and_draw_ui`, carril `sdd`) — redactar spec en `specs/005/` y esperar aprobación humana.
+- Siguiente feature: `006` (`local_image_ocr`, carril `sdd`) — redactar spec en `specs/006/` para importar listas desde imagen usando `Tesseract.js` local y vista de revisión editable.
 
 ## Notas
 
 - **Producto:** `RifaJusta` (PWA React + TypeScript + Vite + Tesseract.js, despliegue estático en Cloudflare Pages).
-- **Completadas:** `001`, `002`, `003`, `004`.
+- **Completadas:** `001`, `002`, `003`, `004`, `005`.

@@ -81,7 +81,7 @@
       "title": "Interfaz móvil-first para gestionar jugadores y sortear equipos",
       "description": "Construir la UI principal en español neutro para agregar/editar participantes, pegar listas, ajustar niveles (1-5), elegir cantidad de equipos, sortear, re-sortear y copiar/compartir resultados, con persistencia local.",
       "lane": "sdd",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "Permite agregar jugadores manualmente, pegar una lista de texto para importarlos y editar nombre o nivel (1-5) de cada uno antes de sortear",
         "Permite elegir cantidad de equipos (>= 2), ejecutar el sorteo, ver los equipos con su nivel total/promedio y re-sortear manteniendo la lista",
