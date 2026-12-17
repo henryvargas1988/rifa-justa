@@ -18,7 +18,7 @@ Organizadores y jugadores de deportes o juegos casuales en Latinoamérica (fútb
 
 ## Dirección de código
 
-- Stack: TypeScript + React + Vite (PWA offline-first con Service Worker), desplegada como sitio estático en Cloudflare Pages; OCR local en el navegador con `Tesseract.js` (WebAssembly) y persistencia local (`localStorage` / `IndexedDB`).
+- Stack: TypeScript + React + Vite (PWA offline-first con Service Worker), desplegada en Cloudflare Pages (`https://rifa-justa.pages.dev`); OCR híbrido en 3 niveles (`/api/ocr-names` con `Gemini 3.5 Flash-Lite` → `Cloudflare Workers AI` → respaldo offline con `Tesseract.js` en WebAssembly), exportación Canvas PNG/JPG y persistencia local (`localStorage`).
 - Directorio de código: `app/` (`app/src/` para código fuente de la aplicación, separado de los scripts del arnés).
 - Directorio de tests: `app/src/**/__tests__/` o archivos `*.test.ts(x)` ejecutados con Vitest.
 - Comando de verificación: `./init.sh` (delegará en `scripts/verify.sh` una vez que exista `app/`).
