@@ -20,7 +20,8 @@ export type ParseOutcome =
 const LEADING_DECORATION_RE =
   /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«—–|\uFE0F“”"']+/u;
 const LEADING_NUMBERING_RE = /^\d{1,3}(?:\s*[.):\-–—]\s*|\s+(?=\p{L}))/u;
-const AVATAR_ARTIFACT_RE = /^(?:[$»«]|MA|ww|E|Y)\s*[—–\-]?\s+(?=\p{L})/u;
+const AVATAR_ARTIFACT_RE =
+  /^(?:[$»«]|MA|ww|E|Y|[A-Za-z]\s*[+»«—–]|[a-z](?=\s+[A-ZÁÉÍÓÚÑ]))\s*[—–\-+»«]?\s+(?=\p{L})/u;
 const PHONE_NUMBER_RE = /^\+\d{2,3}[\s\-]\d[\d\s\-]{5,}$/;
 
 const WHATSAPP_NOISE_LINE_RE =

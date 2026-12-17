@@ -158,4 +158,33 @@ describe('parseParticipantsText - formatos de lista', () => {
       'Victor Gerald',
     ]);
   });
+
+  it('limpia artefactos de avatar con minúscula suelta o símbolo (A +, f, e», a)', () => {
+    const input = `
+      Henry
+      A + Gabo Express
+      +506 85831390
+      f Walter Esteban Luis Primo
+      Adrian Lauren
+      Jonathan Cedeno Mejengas
+      e» Daniel Dskf Compa Esteban Primo
+      a Betho Luis Primo
+      Victor Gerald
+    `;
+    const res = parseParticipantsText(input);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players.map((p) => p.name)).toEqual([
+      'Henry',
+      'Gabo Express',
+      '+506 85831390',
+      'Walter Esteban Luis Primo',
+      'Adrian Lauren',
+      'Jonathan Cedeno Mejengas',
+      'Daniel Dskf Compa Esteban Primo',
+      'Betho Luis Primo',
+      'Victor Gerald',
+    ]);
+  });
 });
