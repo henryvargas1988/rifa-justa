@@ -261,4 +261,29 @@ describe('App - flujo principal de participantes y sorteo', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Walter ya está en la lista/i);
     expect(screen.getByText('Participantes (3)')).toBeInTheDocument();
   });
+
+  it('permite sumar un jugador rápido al pie de Participantes y expandir Habituales', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Ana\nLuis\nCarlos\nSofia\nPedro\nMarta\nLucia\nDiego' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+    expect(screen.getByText('Participantes (8)')).toBeInTheDocument();
+
+    // Agregar rápido desde el pie de Participantes sin cambiar de pestaña
+    fireEvent.change(screen.getByLabelText('Agregar otro jugador'), {
+      target: { value: 'Invitado' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar' }));
+    expect(screen.getByText('Participantes (9)')).toBeInTheDocument();
+
+    // Limpiar lista -> Habituales muestra 6 y el botón Ver todos (9)
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar lista' }));
+    expect(screen.getByRole('button', { name: 'Ver todos (9)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todos (9)' }));
+    expect(screen.getByRole('button', { name: 'Mostrar menos' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reutilizar a Invitado' })).toBeInTheDocument();
+  });
 });

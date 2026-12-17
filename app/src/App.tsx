@@ -187,6 +187,7 @@ export default function App() {
             roster={roster}
             onUpdatePlayer={handleUpdatePlayer}
             onRemovePlayer={handleRemovePlayer}
+            onQuickAddPlayer={(draft) => handleAddPlayers([draft], 'append')}
             onShortenNames={handleShortenNames}
             onClearAll={handleClearAll}
             onAddFromRoster={handleAddFromRoster}

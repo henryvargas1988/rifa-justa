@@ -1,11 +1,18 @@
-import { normalizePlayerKey, type RosterEntry } from '../domain/rosterMatcher';
+import { useState, type FormEvent } from 'react';
+import {
+  matchRosterLevel,
+  normalizePlayerKey,
+  type RosterEntry,
+} from '../domain/rosterMatcher';
 import type { StoredPlayer } from '../services/storage';
+import type { DraftPlayer } from './ParticipantInput';
 
 interface ParticipantListProps {
   players: readonly StoredPlayer[];
   roster: readonly RosterEntry[];
   onUpdatePlayer: (id: string, patch: Partial<Pick<StoredPlayer, 'name' | 'level'>>) => void;
   onRemovePlayer: (id: string) => void;
+  onQuickAddPlayer: (draft: DraftPlayer) => { added: number; skippedDuplicates: number };
   onShortenNames: () => void;
   onClearAll: () => void;
   onAddFromRoster: (entry: RosterEntry) => void;
@@ -18,19 +25,50 @@ export function ParticipantList({
   roster,
   onUpdatePlayer,
   onRemovePlayer,
+  onQuickAddPlayer,
   onShortenNames,
   onClearAll,
   onAddFromRoster,
   onRemoveFromRoster,
   onClearRoster,
 }: ParticipantListProps) {
+  const [quickName, setQuickName] = useState('');
+  const [quickLevel, setQuickLevel] = useState(3);
+  const [quickError, setQuickError] = useState<string | null>(null);
+  const [showAllHabituales, setShowAllHabituales] = useState(false);
+
   const activeKeys = new Set(players.map((p) => normalizePlayerKey(p.name)));
   const availableRoster = roster.filter(
     (entry) => !activeKeys.has(normalizePlayerKey(entry.name)),
   );
+  const visibleHabituales = showAllHabituales
+    ? availableRoster
+    : availableRoster.slice(0, 6);
   const hasMultiWordNames = players.some(
     (p) => p.name.trim().split(/\s+/).length > 1,
   );
+
+  function handleQuickNameChange(nextName: string) {
+    setQuickName(nextName);
+    setQuickError(null);
+    const matched = matchRosterLevel(nextName, roster);
+    if (matched !== null) {
+      setQuickLevel(matched);
+    }
+  }
+
+  function handleQuickSubmit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = quickName.trim();
+    if (!trimmed) return;
+    const res = onQuickAddPlayer({ name: trimmed, level: quickLevel });
+    if (res.added === 0 && res.skippedDuplicates > 0) {
+      setQuickError(`${trimmed} ya está en la lista (usa ej. ${trimmed} 2).`);
+      return;
+    }
+    setQuickError(null);
+    setQuickName('');
+  }
 
   return (
     <section className="panel" aria-label="Lista de participantes">
@@ -97,6 +135,39 @@ export function ParticipantList({
         </ul>
       )}
 
+      {players.length > 0 && (
+        <form className="quick-add-form" onSubmit={handleQuickSubmit}>
+          <input
+            type="text"
+            className="text-input quick-add-input"
+            placeholder="+ Agregar otro jugador..."
+            aria-label="Agregar otro jugador"
+            value={quickName}
+            onChange={(e) => handleQuickNameChange(e.target.value)}
+          />
+          <select
+            className={`level-select compact level-${quickLevel}`}
+            aria-label="Nivel para nuevo jugador rápido"
+            value={quickLevel}
+            onChange={(e) => setQuickLevel(Number(e.target.value))}
+          >
+            {[1, 2, 3, 4, 5].map((lvl) => (
+              <option key={lvl} value={lvl}>
+                N{lvl}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="btn btn-secondary quick-add-btn">
+            Sumar
+          </button>
+        </form>
+      )}
+      {quickError && (
+        <p className="alert-error" role="alert">
+          {quickError}
+        </p>
+      )}
+
       {availableRoster.length > 0 && (
         <div className="habituales-section" aria-label="Habituales disponibles">
           <div className="habituales-header">
@@ -105,7 +176,7 @@ export function ParticipantList({
             </span>
           </div>
           <div className="habituales-chips">
-            {availableRoster.map((entry) => (
+            {visibleHabituales.map((entry) => (
               <div key={entry.name} className="habitual-chip">
                 <button
                   type="button"
@@ -126,6 +197,17 @@ export function ParticipantList({
               </div>
             ))}
           </div>
+          {availableRoster.length > 6 && (
+            <button
+              type="button"
+              className="btn-habituales-toggle"
+              onClick={() => setShowAllHabituales((v) => !v)}
+            >
+              {showAllHabituales
+                ? 'Mostrar menos'
+                : `Ver todos (${availableRoster.length})`}
+            </button>
+          )}
         </div>
       )}
 

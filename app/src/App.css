@@ -855,13 +855,38 @@ body {
   color: #cbd5e1;
 }
 
+.quick-add-form {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.45rem;
+  align-items: center;
+  padding-top: 0.25rem;
+}
+
+.quick-add-input {
+  min-width: 0;
+}
+
+.quick-add-btn {
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+}
+
 .habituales-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  max-height: 120px;
-  overflow-y: auto;
-  padding-right: 0.25rem;
+}
+
+.btn-habituales-toggle {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  color: #60a5fa;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.2rem 0;
+  cursor: pointer;
 }
 
 .habitual-chip {
