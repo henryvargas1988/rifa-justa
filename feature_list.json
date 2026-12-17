@@ -129,6 +129,20 @@
         "Incluye botón de compartir usando Web Share API (con respaldo de descarga si el navegador no soporta compartir archivos)",
         "Pruebas unitarias de generación/formato y recorrido E2E verificando exportación sin errores de consola"
       ]
+    },
+    {
+      "id": "009",
+      "name": "ocr_dark_mode_and_whatsapp_cleanup",
+      "title": "Preprocesamiento modo oscuro en OCR y limpieza de timestamps WhatsApp",
+      "description": "Invertir y mejorar contraste automáticamente en imágenes oscuras antes de Tesseract.js y filtrar líneas de fecha/hora y prefijos basura de capturas de WhatsApp en textListParser.",
+      "lane": "fast",
+      "status": "done",
+      "acceptance": [
+        "ocr.ts preprocesa imágenes oscuras (inversión + escala de grises/contraste) antes de reconocer texto cuando Canvas está disponible",
+        "textListParser.ts filtra líneas de timestamps/metadatos de WhatsApp (Yesterday at, Today at, Ayer/Hoy a las) y limpia prefijos como ~ o basura de avatares",
+        "Pruebas unitarias reales en Vitest cubren la salida sucia de WhatsApp y el preprocesamiento",
+        "./init.sh termina en verde"
+      ]
     }
   ]
 }

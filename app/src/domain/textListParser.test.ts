@@ -119,4 +119,43 @@ describe('parseParticipantsText - formatos de lista', () => {
       { name: 'Carlos', level: 2 },
     ]);
   });
+
+  it('filtra timestamps de WhatsApp, limpia ~ y artefactos de avatares y conserva teléfonos con +', () => {
+    const ocrFromWhatsapp = `
+      ~ Henry
+      Yesterday at 9:10 AM
+      MA Gabo Express
+      “Yesterday at 6:32 PM
+      +506 8583 1390
+      “Yesterday at 11:09 AM
+      $ — Walter Esteban Luis Primo
+      E Yesterday at9:26 AM
+      Adrian Lauren
+      Yesterday at 9:17 AM
+      Jonathan Cedeno Mejengas
+      ww Yesterday at 9:12 AM
+      » — Daniel Dskf Compa Esteban Primo
+      “Yesterday at 9:11 AM
+      Betho Luis Primo
+      Yesterday at 9:11 AM
+      Victor Gerald
+      Y Vesterdayat9:11AM
+    `;
+
+    const res = parseParticipantsText(ocrFromWhatsapp);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players.map((p) => p.name)).toEqual([
+      'Henry',
+      'Gabo Express',
+      '+506 8583 1390',
+      'Walter Esteban Luis Primo',
+      'Adrian Lauren',
+      'Jonathan Cedeno Mejengas',
+      'Daniel Dskf Compa Esteban Primo',
+      'Betho Luis Primo',
+      'Victor Gerald',
+    ]);
+  });
 });

@@ -11,4 +11,4 @@ Carril:
 ## Notas
 
 - **Producto:** `RifaJusta` (PWA React + TypeScript + Vite + Tesseract.js, despliegue estático en Cloudflare Pages).
-- **Completadas:** `001`, `002`, `003`, `004`, `005`, `006`, `007`.
+- **Completadas:** `001`, `002`, `003`, `004`, `005`, `006`, `007`, `009`.

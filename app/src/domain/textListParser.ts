@@ -18,8 +18,14 @@ export type ParseOutcome =
     };
 
 const LEADING_DECORATION_RE =
-  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥\uFE0F]+/u;
+  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«—–|\uFE0F“”"']+/u;
 const LEADING_NUMBERING_RE = /^\d{1,3}(?:\s*[.):\-–—]\s*|\s+(?=\p{L}))/u;
+const AVATAR_ARTIFACT_RE = /^(?:[$»«]|MA|ww|E|Y)\s*[—–\-]?\s+(?=\p{L})/u;
+const PHONE_NUMBER_RE = /^\+\d{2,3}[\s\-]\d[\d\s\-]{5,}$/;
+
+const WHATSAPP_NOISE_LINE_RE =
+  /(?:yesterday|vesterday|today|ayer|hoy)\s*(?:at|a\s*las?)|^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to)\b|\b\d{1,2}:\d{2}\s*(?:am|pm)\b/i;
+
 const TRAILING_LEVEL_PATTERNS: RegExp[] = [
   /\s*\(([1-5])\)\s*$/,
   /\s*\[([1-5])\]\s*$/,
@@ -35,6 +41,7 @@ function cleanLeadingPrefixes(raw: string): string {
     current = current
       .replace(LEADING_DECORATION_RE, '')
       .replace(LEADING_NUMBERING_RE, '')
+      .replace(AVATAR_ARTIFACT_RE, '')
       .replace(LEADING_DECORATION_RE, '')
       .trim();
   }
@@ -47,6 +54,10 @@ function extractNameAndLevel(
 ): ParsedPlayer | null {
   let text = cleanLeadingPrefixes(token);
   if (!text) return null;
+
+  if (PHONE_NUMBER_RE.test(text)) {
+    return { name: text.replace(/\s{2,}/g, ' ').trim(), level: defaultLevel };
+  }
 
   let level = defaultLevel;
   for (const pattern of TRAILING_LEVEL_PATTERNS) {
@@ -71,7 +82,7 @@ function extractNameAndLevel(
 
 /**
  * Extrae participantes (nombre limpio y nivel 1..5) desde texto libre,
- * listas de WhatsApp, numeraciones, viñetas o elementos separados por comas.
+ * listas de WhatsApp, numeraciones, viñetas, capturas OCR o elementos separados por comas.
  */
 export function parseParticipantsText(
   input: string,
@@ -101,6 +112,9 @@ export function parseParticipantsText(
 
     // Ignorar encabezados tipo "Confirmados:" o "Lista jueves:" sin datos posteriores.
     if (line.endsWith(':')) continue;
+
+    // Ignorar líneas de timestamps o metadatos de WhatsApp.
+    if (WHATSAPP_NOISE_LINE_RE.test(line)) continue;
 
     const segments = line.split(/[,;]+/);
     for (const segment of segments) {

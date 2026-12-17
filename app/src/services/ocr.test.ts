@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { extractTextFromImage, type OcrProgress } from './ocr';
+import { extractTextFromImage, normalizeOcrPixels, type OcrProgress } from './ocr';
 
 describe('extractTextFromImage', () => {
   it('rechaza archivos que no son imagen sin ejecutar el motor OCR', async () => {
@@ -51,5 +51,32 @@ describe('extractTextFromImage', () => {
     if (!res.ok) {
       expect(res.error).toMatch(/no se pudo procesar la imagen/i);
     }
+  });
+
+  it('invierte colores cuando la imagen es oscura (modo oscuro) y conserva polaridad en fondo claro', () => {
+    // 3 píxeles oscuros (fondo #111) + 1 píxel claro (texto #eee) => promedio oscuro -> invertir
+    const darkPixels = new Uint8ClampedArray([
+      17, 17, 17, 255,
+      17, 17, 17, 255,
+      17, 17, 17, 255,
+      240, 240, 240, 255,
+    ]);
+    const darkRes = normalizeOcrPixels(darkPixels);
+    expect(darkRes.inverted).toBe(true);
+    // El fondo pasó a claro (>200) y el texto pasó a oscuro (<50)
+    expect(darkPixels[0]).toBeGreaterThan(200);
+    expect(darkPixels[12]).toBeLessThan(50);
+
+    // 3 píxeles claros (fondo) + 1 píxel oscuro (texto) => no invertir
+    const lightPixels = new Uint8ClampedArray([
+      245, 245, 245, 255,
+      245, 245, 245, 255,
+      245, 245, 245, 255,
+      20, 20, 20, 255,
+    ]);
+    const lightRes = normalizeOcrPixels(lightPixels);
+    expect(lightRes.inverted).toBe(false);
+    expect(lightPixels[0]).toBeGreaterThan(200);
+    expect(lightPixels[12]).toBeLessThan(50);
   });
 });
