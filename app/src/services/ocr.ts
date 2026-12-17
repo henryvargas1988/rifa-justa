@@ -1,4 +1,5 @@
 import { createWorker, PSM } from 'tesseract.js';
+import type { OcrTimedEntry } from '../domain/ocrEntries';
 
 export interface OcrProgress {
   status: string;
@@ -11,6 +12,7 @@ export type OcrOutcome =
   | {
       ok: true;
       text: string;
+      entries?: OcrTimedEntry[];
       provider?: OcrProvider;
     }
   | {
@@ -190,27 +192,35 @@ export function isImageFile(file: File): boolean {
   return /\.(png|jpe?g|webp|heic|heif|gif|bmp)$/i.test(file.name);
 }
 
-export function extractImageFromDataTransfer(data: DataTransfer | null | undefined): File | null {
-  if (!data) return null;
+export function extractImagesFromDataTransfer(
+  data: DataTransfer | null | undefined,
+): File[] {
+  if (!data) return [];
+  const results: File[] = [];
+
+  if (data.files && data.files.length > 0) {
+    for (let i = 0; i < data.files.length; i++) {
+      const file = data.files[i];
+      if (isImageFile(file)) results.push(file);
+    }
+    if (results.length > 0) return results;
+  }
 
   if (data.items) {
     for (let i = 0; i < data.items.length; i++) {
       const item = data.items[i];
       if (item.kind === 'file' && item.type.startsWith('image/')) {
         const file = item.getAsFile();
-        if (file) return file;
+        if (file) results.push(file);
       }
     }
   }
 
-  if (data.files) {
-    for (let i = 0; i < data.files.length; i++) {
-      const file = data.files[i];
-      if (isImageFile(file)) return file;
-    }
-  }
+  return results;
+}
 
-  return null;
+export function extractImageFromDataTransfer(data: DataTransfer | null | undefined): File | null {
+  return extractImagesFromDataTransfer(data)[0] ?? null;
 }
 
 export type ClipboardImageOutcome =
@@ -292,7 +302,7 @@ async function compressImageForCloud(
 async function tryCloudVisionOcr(
   file: File,
   onProgress?: (progress: OcrProgress) => void,
-): Promise<{ text: string; provider: OcrProvider } | null> {
+): Promise<{ text: string; entries?: OcrTimedEntry[]; provider: OcrProvider } | null> {
   if (typeof fetch !== 'function') return null;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
 
@@ -315,12 +325,14 @@ async function tryCloudVisionOcr(
     const payload = (await res.json()) as {
       ok?: boolean;
       text?: string;
+      entries?: OcrTimedEntry[];
       provider?: OcrProvider;
     };
     if (!payload.ok || !payload.text?.trim()) return null;
 
     return {
       text: payload.text.trim(),
+      entries: Array.isArray(payload.entries) ? payload.entries : undefined,
       provider: payload.provider === 'workers-ai' ? 'workers-ai' : 'gemini',
     };
   } catch {
@@ -359,7 +371,12 @@ export async function extractTextFromImage(
       const cloudResult = await tryCloudVisionOcr(file, onProgress);
       if (cloudResult) {
         onProgress?.({ status: 'Lectura completada', progress: 100 });
-        return { ok: true, text: cloudResult.text, provider: cloudResult.provider };
+        return {
+          ok: true,
+          text: cloudResult.text,
+          entries: cloudResult.entries,
+          provider: cloudResult.provider,
+        };
       }
     }
 

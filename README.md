@@ -12,15 +12,15 @@ PWA en español neutro para armar y sortear equipos equilibrados de forma rápid
 
 ## Funcionalidades principales
 
-- **Entrada flexible:** alta manual, pegado masivo de listas (WhatsApp, notas, comas, niveles `1..5`) e importación desde imagen (selector, cámara, arrastrar/soltar, `Cmd+V` y pegado nativo en iOS).
-- **OCR híbrido en 3 niveles:** `Gemini 3.5 Flash-Lite` → `Cloudflare Workers AI` (`@cf/meta/llama-3.2-11b-vision-instruct`) → respaldo offline `Tesseract.js` local, siempre con vista previa editable.
-- **Catálogo reutilizable:** recuerda nombres y niveles entre partidos (`localStorage`) y autocompleta niveles al importar.
+- **Entrada flexible:** alta manual, pegado masivo de listas (WhatsApp, notas, comas, niveles `1..5`) e importación multi-imagen desde foto (1 o varias capturas combinadas, cámara, arrastrar/soltar, `Cmd+V` y pegado nativo en iOS), con numeración lateral y deduplicación automática al sumar.
+- **OCR híbrido en 3 niveles:** `Gemini 3.5 Flash-Lite` → `Cloudflare Workers AI` (`@cf/meta/llama-3.2-11b-vision-instruct`) → respaldo offline `Tesseract.js` local, ordenando por fecha/hora de registro (más temprano primero) y deduplicando solapamientos entre capturas, siempre con vista previa editable.
+- **Catálogo reutilizable:** recuerda nombres y niveles entre partidos (`localStorage`), autocompleta niveles al importar y muestra chips de habituales disponibles.
 - **Sorteo multi-opción y exportación:** genera 1 o más opciones equilibradas, personaliza colores por equipo (defaults: Negro, Blanco, Rojo, Azul), oculta niveles al compartir/exportar y genera imágenes PNG/JPG (combinada o por separado) con `Web Share API`.
 
 ## Desarrollo y verificación
 
 ```bash
-# Verificar arnés, 61 tests Vitest, build PWA y 4 tests E2E Playwright
+# Verificar arnés, 68 tests Vitest, build PWA y 4 tests E2E Playwright
 ./init.sh
 
 # Servidor de desarrollo local

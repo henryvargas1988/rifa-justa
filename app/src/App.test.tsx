@@ -231,4 +231,34 @@ describe('App - flujo principal de participantes y sorteo', () => {
     delete (window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown })
       .__RIFA_JUSTA_OCR_ENGINE__;
   });
+
+  it('evita duplicados al usar Sumar a la lista o Agregar uno', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Gabo\nAarón' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+    expect(screen.getByText('Participantes (2)')).toBeInTheDocument();
+
+    // Sumar a la lista con repetidos (sin importar mayúsculas/tildes) y 1 nuevo
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'gabo\naaron\nWalter' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar a la lista' }));
+    expect(screen.getByText('Participantes (3)')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Se sumaron 1 jugador (2 ya estaban en la lista).',
+    );
+
+    // Agregar uno con nombre repetido -> muestra aviso
+    fireEvent.click(screen.getByRole('tab', { name: 'Agregar uno' }));
+    fireEvent.change(screen.getByPlaceholderText('Nombre del jugador'), {
+      target: { value: 'Walter' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Walter ya está en la lista/i);
+    expect(screen.getByText('Participantes (3)')).toBeInTheDocument();
+  });
 });

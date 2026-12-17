@@ -7,6 +7,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react';
+import { mergeAndSortOcrEntries, type OcrTimedEntry } from '../domain/ocrEntries';
 import {
   applyRosterLevels,
   matchRosterLevel,
@@ -15,6 +16,7 @@ import {
 import { parseParticipantsDetailed, shortenToFirstNames } from '../domain/textListParser';
 import {
   extractImageFromDataTransfer,
+  extractImagesFromDataTransfer,
   extractTextFromImage,
   readImageFromClipboard,
   type OcrProgress,
@@ -29,7 +31,10 @@ export interface DraftPlayer {
 
 interface ParticipantInputProps {
   roster: readonly RosterEntry[];
-  onAddPlayers: (players: DraftPlayer[], mode: 'append' | 'replace') => void;
+  onAddPlayers: (
+    players: DraftPlayer[],
+    mode: 'append' | 'replace',
+  ) => { added: number; skippedDuplicates: number };
 }
 
 type InputMode = 'single' | 'paste' | 'photo';
@@ -44,6 +49,8 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
+  const [ocrEntries, setOcrEntries] = useState<OcrTimedEntry[]>([]);
+  const [ocrImageCount, setOcrImageCount] = useState(0);
   const [ocrProvider, setOcrProvider] = useState<OcrProvider | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,9 +77,16 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
       setError('Escribe el nombre del participante antes de agregar.');
       return;
     }
+    const result = onAddPlayers([{ name: trimmed, level }], 'append');
+    if (result.added === 0 && result.skippedDuplicates > 0) {
+      setInfoMessage(null);
+      setError(
+        `${trimmed} ya está en la lista. Si es otra persona, agrégale un distintivo (ej. ${trimmed} 2).`,
+      );
+      return;
+    }
     setError(null);
     setInfoMessage(null);
-    onAddPlayers([{ name: trimmed, level }], 'append');
     setName('');
   }
 
@@ -93,67 +107,137 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     const resolved = applyRosterLevels(withShortNames, roster);
     const matchedCount = resolved.filter((p) => p.matchedFromRoster).length;
 
-    setError(null);
-    setInfoMessage(
-      matchedCount > 0
-        ? `Se autocompletó el nivel de ${matchedCount} ${matchedCount === 1 ? 'jugador guardado' : 'jugadores guardados'}.`
-        : null,
-    );
-    onAddPlayers(
+    const result = onAddPlayers(
       resolved.map(({ name: n, level: l }) => ({ name: n, level: l })),
       importMode,
     );
+
+    setError(null);
+    if (importMode === 'append' && result.skippedDuplicates > 0) {
+      setInfoMessage(
+        result.added === 0
+          ? `No se agregó nadie: los ${result.skippedDuplicates} nombres ya estaban en la lista.`
+          : `Se sumaron ${result.added} ${result.added === 1 ? 'jugador' : 'jugadores'} (${result.skippedDuplicates} ya estaban en la lista).`,
+      );
+    } else {
+      setInfoMessage(
+        matchedCount > 0
+          ? `Se autocompletó el nivel de ${matchedCount} ${matchedCount === 1 ? 'jugador guardado' : 'jugadores guardados'}.`
+          : null,
+      );
+    }
     if (fromOcr) {
       setOcrPreviewText(null);
+      setOcrEntries([]);
+      setOcrImageCount(0);
       setOcrProgress(null);
     } else {
       setPasteText('');
     }
   }
 
-  const processImageFile = useCallback(
-    async (file: File) => {
+  const processImageFiles = useCallback(
+    async (files: File[], appendToCurrent = false) => {
+      if (files.length === 0) return;
       setError(null);
       setInfoMessage(null);
-      setOcrPreviewText(null);
+      if (!appendToCurrent) {
+        setOcrPreviewText(null);
+        setOcrEntries([]);
+        setOcrImageCount(0);
+      }
       setOcrBusy(true);
-      setOcrProgress({ status: 'Iniciando OCR local…', progress: 0 });
-
-      const ocrResult = await extractTextFromImage(file, (prog) => {
-        setOcrProgress(prog);
+      setOcrProgress({
+        status:
+          files.length > 1
+            ? `Procesando ${files.length} imágenes…`
+            : 'Iniciando OCR local…',
+        progress: 0,
       });
+
+      let accumulatedEntries: OcrTimedEntry[] = appendToCurrent ? [...ocrEntries] : [];
+      let processedCount = appendToCurrent ? ocrImageCount : 0;
+      let lastProvider: OcrProvider | null = ocrProvider;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ocrResult = await extractTextFromImage(file, (prog) => {
+          const overall = Math.round(((i + prog.progress / 100) / files.length) * 100);
+          setOcrProgress({
+            status:
+              files.length > 1
+                ? `Imagen ${i + 1}/${files.length}: ${prog.status}`
+                : prog.status,
+            progress: overall,
+          });
+        });
+
+        if (!ocrResult.ok) {
+          setOcrBusy(false);
+          setOcrProgress(null);
+          setError(ocrResult.error);
+          return;
+        }
+
+        lastProvider = ocrResult.provider ?? lastProvider;
+
+        let incomingEntries: OcrTimedEntry[] = [];
+        if (ocrResult.entries && ocrResult.entries.length > 0) {
+          incomingEntries = ocrResult.entries;
+        } else {
+          const parsed = parseParticipantsDetailed(ocrResult.text, { defaultLevel });
+          if (parsed.ok) {
+            incomingEntries = parsed.players.map((p) => ({
+              name: p.level === defaultLevel ? p.name : `${p.name} (${p.level})`,
+              timestamp: null,
+            }));
+          }
+        }
+
+        if (incomingEntries.length > 0) {
+          accumulatedEntries = mergeAndSortOcrEntries(accumulatedEntries, incomingEntries);
+          processedCount += 1;
+        }
+      }
 
       setOcrBusy(false);
 
-      if (!ocrResult.ok) {
+      if (accumulatedEntries.length === 0) {
         setOcrProgress(null);
-        setError(ocrResult.error);
+        setError('No se reconocieron nombres válidos en la imagen. Prueba con una foto más clara.');
         return;
       }
 
-      const parsed = parseParticipantsDetailed(ocrResult.text, { defaultLevel });
-      if (!parsed.ok) {
+      const parsedMerged = parseParticipantsDetailed(
+        accumulatedEntries.map((e) => e.name).join('\n'),
+        { defaultLevel },
+      );
+
+      if (!parsedMerged.ok) {
         setOcrProgress(null);
         setError('No se reconocieron nombres válidos en la imagen. Prueba con una foto más clara.');
         return;
       }
 
       const shortNames = firstNameOnly
-        ? shortenToFirstNames(parsed.players.map((p) => p.name))
-        : parsed.players.map((p) => p.name);
+        ? shortenToFirstNames(parsedMerged.players.map((p) => p.name))
+        : parsedMerged.players.map((p) => p.name);
 
       const withRoster = applyRosterLevels(
-        parsed.players.map((p, idx) => ({ ...p, name: shortNames[idx] })),
+        parsedMerged.players.map((p, idx) => ({ ...p, name: shortNames[idx] })),
         roster,
       );
 
       const formattedPreview = withRoster
         .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
         .join('\n');
-      setOcrProvider(ocrResult.provider ?? null);
+
+      setOcrEntries(accumulatedEntries);
+      setOcrImageCount(processedCount);
+      setOcrProvider(lastProvider);
       setOcrPreviewText(formattedPreview);
     },
-    [defaultLevel, firstNameOnly, roster],
+    [defaultLevel, firstNameOnly, ocrEntries, ocrImageCount, ocrProvider, roster],
   );
 
   useEffect(() => {
@@ -161,22 +245,22 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
 
     function handleWindowPaste(event: globalThis.ClipboardEvent) {
       if (ocrBusy) return;
-      const imageFile = extractImageFromDataTransfer(event.clipboardData);
-      if (imageFile) {
+      const imageFiles = extractImagesFromDataTransfer(event.clipboardData);
+      if (imageFiles.length > 0) {
         event.preventDefault();
-        void processImageFile(imageFile);
+        void processImageFiles(imageFiles, ocrPreviewText !== null);
       }
     }
 
     window.addEventListener('paste', handleWindowPaste);
     return () => window.removeEventListener('paste', handleWindowPaste);
-  }, [mode, ocrBusy, processImageFile]);
+  }, [mode, ocrBusy, ocrPreviewText, processImageFiles]);
 
-  async function handleImageSelected(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  async function handleImageSelected(event: ChangeEvent<HTMLInputElement>, appendToCurrent = false) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
     event.target.value = '';
-    if (!file) return;
-    await processImageFile(file);
+    if (files.length === 0) return;
+    await processImageFiles(files, appendToCurrent);
   }
 
   async function handlePasteButtonClick() {
@@ -187,7 +271,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
       setError(clip.error);
       return;
     }
-    await processImageFile(clip.file);
+    await processImageFiles([clip.file], ocrPreviewText !== null);
   }
 
   function handlePasteTextarea(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -195,7 +279,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     if (imageFile) {
       event.preventDefault();
       setMode('photo');
-      void processImageFile(imageFile);
+      void processImageFiles([imageFile], false);
     }
   }
 
@@ -205,7 +289,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     if (imageFile) {
       event.preventDefault();
       event.currentTarget.textContent = '';
-      void processImageFile(imageFile);
+      void processImageFiles([imageFile], ocrPreviewText !== null);
       return;
     }
 
@@ -220,7 +304,10 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
         const res = await fetch(src);
         const blob = await res.blob();
         const type = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/png';
-        await processImageFile(new File([blob], 'portapapeles.png', { type }));
+        await processImageFiles(
+          [new File([blob], 'portapapeles.png', { type })],
+          ocrPreviewText !== null,
+        );
       } catch {
         setError('No se pudo leer la imagen pegada. Intenta elegirla desde la galería.');
       }
@@ -231,9 +318,9 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     event.preventDefault();
     setIsDragging(false);
     if (ocrBusy) return;
-    const file = event.dataTransfer.files?.[0];
-    if (file) {
-      void processImageFile(file);
+    const files = event.dataTransfer.files ? Array.from(event.dataTransfer.files) : [];
+    if (files.length > 0) {
+      void processImageFiles(files, ocrPreviewText !== null);
     }
   }
 
@@ -358,14 +445,15 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
               <span>
                 {ocrBusy
                   ? 'Procesando imagen…'
-                  : 'Elegir imagen, tomar foto o arrastrar aquí'}
+                  : 'Elegir imágenes, tomar foto o arrastrar aquí'}
               </span>
               <input
                 type="file"
                 accept="image/*"
+                multiple
                 aria-label="Seleccionar imagen o tomar foto"
                 disabled={ocrBusy}
-                onChange={handleImageSelected}
+                onChange={(e) => void handleImageSelected(e, false)}
               />
             </label>
             <div className="photo-paste-row">
@@ -405,17 +493,48 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
 
           {ocrPreviewText !== null && !ocrBusy && (
             <div className="ocr-preview">
-              <label className="ocr-preview-title" htmlFor="ocr-preview-textarea">
-                Revisa y corrige los nombres detectados antes de importar:
-              </label>
-              {ocrProvider && (
+              <div className="ocr-preview-header">
+                <label className="ocr-preview-title" htmlFor="ocr-preview-textarea">
+                  Revisa y corrige los nombres detectados antes de importar:
+                </label>
+                <div className="ocr-preview-tools">
+                  <label className="btn btn-ghost btn-ghost-pill ocr-add-more-btn">
+                    + Sumar otra foto
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      aria-label="Sumar otra foto a la vista previa"
+                      onChange={(e) => void handleImageSelected(e, true)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-ghost-danger"
+                    onClick={() => {
+                      setOcrPreviewText(null);
+                      setOcrEntries([]);
+                      setOcrImageCount(0);
+                      setOcrProgress(null);
+                    }}
+                  >
+                    Descartar
+                  </button>
+                </div>
+              </div>
+              {(ocrProvider || ocrImageCount > 0) && (
                 <p className="ocr-hint">
-                  Motor usado:{' '}
-                  {ocrProvider === 'gemini'
-                    ? 'Gemini Vision'
-                    : ocrProvider === 'workers-ai'
-                      ? 'Cloudflare Workers AI'
-                      : 'OCR local (Tesseract)'}
+                  {ocrProvider && (
+                    <>
+                      Motor usado:{' '}
+                      {ocrProvider === 'gemini'
+                        ? 'Gemini Vision'
+                        : ocrProvider === 'workers-ai'
+                          ? 'Cloudflare Workers AI'
+                          : 'OCR local (Tesseract)'}
+                    </>
+                  )}
+                  {ocrImageCount > 1 && ` · ${ocrImageCount} imágenes combinadas (ordenadas por hora)`}
                 </p>
               )}
               <NumberedTextarea

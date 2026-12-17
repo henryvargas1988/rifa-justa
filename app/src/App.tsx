@@ -50,15 +50,48 @@ export default function App() {
     saveTeamColors(teamColors);
   }, [teamColors]);
 
-  function handleAddPlayers(drafts: DraftPlayer[], mode: 'append' | 'replace') {
-    const newItems: StoredPlayer[] = drafts.map((d) => ({
+  function handleAddPlayers(
+    drafts: DraftPlayer[],
+    mode: 'append' | 'replace',
+  ): { added: number; skippedDuplicates: number } {
+    if (mode === 'replace') {
+      const newItems: StoredPlayer[] = drafts.map((d) => ({
+        id: createPlayerId(),
+        name: d.name,
+        level: d.level,
+      }));
+      setPlayers(newItems);
+      setRoster((prev) => upsertRosterEntries(prev, newItems));
+      setDrawError(null);
+      return { added: newItems.length, skippedDuplicates: 0 };
+    }
+
+    const seen = new Set(players.map((p) => normalizePlayerKey(p.name)));
+    const uniqueDrafts: DraftPlayer[] = [];
+    let skippedDuplicates = 0;
+
+    for (const draft of drafts) {
+      const key = normalizePlayerKey(draft.name);
+      if (seen.has(key)) {
+        skippedDuplicates += 1;
+        continue;
+      }
+      seen.add(key);
+      uniqueDrafts.push(draft);
+    }
+
+    const newItems: StoredPlayer[] = uniqueDrafts.map((d) => ({
       id: createPlayerId(),
       name: d.name,
       level: d.level,
     }));
-    setPlayers((prev) => (mode === 'replace' ? newItems : [...prev, ...newItems]));
-    setRoster((prev) => upsertRosterEntries(prev, newItems));
+
+    if (newItems.length > 0) {
+      setPlayers((prev) => [...prev, ...newItems]);
+      setRoster((prev) => upsertRosterEntries(prev, newItems));
+    }
     setDrawError(null);
+    return { added: newItems.length, skippedDuplicates };
   }
 
   function handleUpdatePlayer(

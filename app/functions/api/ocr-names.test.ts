@@ -19,6 +19,15 @@ describe('parseVisionResponseText', () => {
       'Gabo\nWalter (4)',
     );
   });
+
+  it('ordena objetos por timestamp del más temprano al más reciente', () => {
+    const raw = JSON.stringify([
+      { name: '~Charbel', timestamp: '2026-11-11T20:30' },
+      { name: 'Victor', timestamp: '2026-11-11T10:02' },
+      { name: 'You', timestamp: '2026-11-11T09:58' },
+    ]);
+    expect(parseVisionResponseText(raw)).toBe('You\nVictor\n~Charbel');
+  });
 });
 
 describe('handleOcrNamesRequest - cascada Gemini -> Workers AI -> fallback', () => {
@@ -41,7 +50,15 @@ describe('handleOcrNamesRequest - cascada Gemini -> Workers AI -> fallback', () 
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json).toEqual({ ok: true, provider: 'gemini', text: 'Gabo\nAdrian' });
+    expect(json).toEqual({
+      ok: true,
+      provider: 'gemini',
+      text: 'Gabo\nAdrian',
+      entries: [
+        { name: 'Gabo', timestamp: null },
+        { name: 'Adrian', timestamp: null },
+      ],
+    });
     expect(aiMock.run).not.toHaveBeenCalled();
   });
 
@@ -63,6 +80,10 @@ describe('handleOcrNamesRequest - cascada Gemini -> Workers AI -> fallback', () 
       ok: true,
       provider: 'workers-ai',
       text: 'Walter\nBetho',
+      entries: [
+        { name: 'Walter', timestamp: null },
+        { name: 'Betho', timestamp: null },
+      ],
       fallbackFrom: { gemini: 'HTTP 429 (gemini-3.5-flash-lite): rate limit' },
     });
   });

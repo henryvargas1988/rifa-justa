@@ -37,7 +37,7 @@ Organizadores y jugadores de deportes o juegos casuales en Latinoamérica (fútb
 [Entrada: manual | texto/lista pegada | imagen/foto]
         │
         ▼
-[Parser local determinístico  ó  OCR local (Tesseract.js en Web Worker)]
+[Parser local determinístico  ó  OCR híbrido multi-imagen (/api/ocr-names con orden por hora + Tesseract.js)]
         │
         ▼
 [Lista editable de participantes: (nombre, nivel 1..5)] ◄──► [Persistencia local (localStorage / IndexedDB)]
