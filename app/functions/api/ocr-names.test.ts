@@ -59,7 +59,12 @@ describe('handleOcrNamesRequest - cascada Gemini -> Workers AI -> fallback', () 
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json).toEqual({ ok: true, provider: 'workers-ai', text: 'Walter\nBetho' });
+    expect(json).toEqual({
+      ok: true,
+      provider: 'workers-ai',
+      text: 'Walter\nBetho',
+      fallbackFrom: { gemini: 'HTTP 429: rate limit' },
+    });
   });
 
   it('devuelve 503 con fallback: true cuando ningún proveedor en nube está disponible', async () => {

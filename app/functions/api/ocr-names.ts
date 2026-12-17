@@ -213,7 +213,12 @@ export async function handleOcrNamesRequest(
     try {
       const cf = await runWorkersAiVision(imageBase64, mimeType, env.AI);
       if (cf.text) {
-        return Response.json({ ok: true, provider: 'workers-ai', text: cf.text });
+        return Response.json({
+          ok: true,
+          provider: 'workers-ai',
+          text: cf.text,
+          ...(Object.keys(reasons).length > 0 ? { fallbackFrom: reasons } : {}),
+        });
       }
       reasons.workersAi = cf.reason ?? 'Sin resultado';
     } catch (err) {
