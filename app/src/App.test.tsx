@@ -173,7 +173,7 @@ describe('App - flujo principal de participantes y sorteo', () => {
     expect(preview).toHaveValue('Adr1an\nWalter (4)');
 
     fireEvent.change(preview, { target: { value: 'Adrian\nWalter (4)' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e importar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Importar nombres' }));
 
     expect(screen.getByText('Participantes (2)')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Adrian')).toBeInTheDocument();
@@ -246,7 +246,7 @@ describe('App - flujo principal de participantes y sorteo', () => {
     fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
       target: { value: 'gabo\naaron\nWalter' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Sumar a la lista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar a los 2 actuales' }));
     expect(screen.getByText('Participantes (3)')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
       'Se sumaron 1 jugador (2 ya estaban en la lista).',

@@ -45,6 +45,23 @@ describe('mergeAndSortOcrEntries', () => {
     ).toEqual(['Carlos', 'Daniel', 'Betho', 'Victor']);
   });
 
+  it('deduplica nombres truncados de WhatsApp entre 2 capturas sin crear falsos duplicados', () => {
+    const batch1 = [
+      { name: 'Walter Esteban Lui...', timestamp: '2026-11-11T10:15' },
+      { name: 'Jonathan Cedeno M...', timestamp: '2026-11-11T20:17' },
+    ];
+    const batch2 = [
+      { name: 'Walter Esteban Luis Primo', timestamp: '2026-11-11T10:15' },
+      { name: 'Jonathan Cedeno Mejengas', timestamp: '2026-11-11T20:17' },
+    ];
+
+    const merged = mergeAndSortOcrBatches([batch1, batch2]);
+    expect(merged.map((e) => e.name)).toEqual([
+      'Walter Esteban Luis Primo',
+      'Jonathan Cedeno Mejengas',
+    ]);
+  });
+
   it('combina 2 imágenes, deduplica solapamientos y mantiene orden global por hora', () => {
     const screenshot1 = [
       { name: 'Jonathan', timestamp: '2026-11-11T20:17' },

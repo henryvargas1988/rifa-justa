@@ -92,7 +92,7 @@ test('importación desde foto: valida error y permite editar vista previa antes 
   const preview = page.getByLabel('Vista previa editable de nombres reconocidos');
   await expect(preview).toBeVisible();
   await preview.fill('Mario\nJabón (4)');
-  await page.getByRole('button', { name: 'Confirmar e importar' }).click();
+  await page.getByRole('button', { name: 'Importar nombres' }).click();
 
   await expect(page.getByText('Participantes (2)')).toBeVisible();
   await expect(page.getByLabel('Nombre de Jabón')).toHaveValue('Jabón');

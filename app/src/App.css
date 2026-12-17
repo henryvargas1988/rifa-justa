@@ -54,6 +54,16 @@ body {
   color: #e2e8f0;
 }
 
+.quick-guide {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: #94a3b8;
+  font-size: 0.88rem;
+}
+
 @media (min-width: 920px) {
   .results-placeholder {
     display: flex;
@@ -281,6 +291,10 @@ body {
   gap: 0.5rem;
 }
 
+.paste-buttons.is-single {
+  grid-template-columns: 1fr;
+}
+
 .btn {
   min-height: 44px;
   padding: 0.6rem 1rem;
@@ -329,6 +343,11 @@ body {
 .btn-draw {
   width: 100%;
   font-size: 1rem;
+  transition: opacity 0.15s ease;
+}
+
+.btn-draw.is-muted {
+  opacity: 0.55;
 }
 
 .player-list {

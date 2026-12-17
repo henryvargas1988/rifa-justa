@@ -31,6 +31,7 @@ export interface DraftPlayer {
 
 interface ParticipantInputProps {
   roster: readonly RosterEntry[];
+  participantCount: number;
   onAddPlayers: (
     players: DraftPlayer[],
     mode: 'append' | 'replace',
@@ -39,7 +40,11 @@ interface ParticipantInputProps {
 
 type InputMode = 'single' | 'paste' | 'photo';
 
-export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps) {
+export function ParticipantInput({
+  roster,
+  participantCount,
+  onAddPlayers,
+}: ParticipantInputProps) {
   const [mode, setMode] = useState<InputMode>('single');
   const [name, setName] = useState('');
   const [level, setLevel] = useState(3);
@@ -406,21 +411,33 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                 ))}
               </select>
             </label>
-            <div className="paste-buttons">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => handleTextImport(pasteText, 'append', false)}
-              >
-                Sumar a la lista
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => handleTextImport(pasteText, 'replace', false)}
-              >
-                Importar lista
-              </button>
+            <div className={`paste-buttons ${participantCount === 0 ? 'is-single' : ''}`}>
+              {participantCount > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => handleTextImport(pasteText, 'append', false)}
+                  >
+                    Agregar a los {participantCount} actuales
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => handleTextImport(pasteText, 'replace', false)}
+                  >
+                    Reemplazar lista actual
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => handleTextImport(pasteText, 'replace', false)}
+                >
+                  Importar lista
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -495,7 +512,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                 </label>
                 <div className="ocr-preview-tools">
                   <label className="btn btn-ghost btn-ghost-pill ocr-add-more-btn">
-                    + Sumar otra foto
+                    + Otra foto
                     <input
                       type="file"
                       accept="image/*"
@@ -540,21 +557,33 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                 value={ocrPreviewText}
                 onChange={setOcrPreviewText}
               />
-              <div className="paste-buttons">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => handleTextImport(ocrPreviewText, 'append', true)}
-                >
-                  Sumar a la lista
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => handleTextImport(ocrPreviewText, 'replace', true)}
-                >
-                  Confirmar e importar
-                </button>
+              <div className={`paste-buttons ${participantCount === 0 ? 'is-single' : ''}`}>
+                {participantCount > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => handleTextImport(ocrPreviewText, 'append', true)}
+                    >
+                      Agregar a los {participantCount} actuales
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => handleTextImport(ocrPreviewText, 'replace', true)}
+                    >
+                      Reemplazar lista actual
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => handleTextImport(ocrPreviewText, 'replace', true)}
+                  >
+                    Importar nombres
+                  </button>
+                )}
               </div>
             </div>
           )}
