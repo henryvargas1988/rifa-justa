@@ -851,74 +851,88 @@ body {
   letter-spacing: 0.06em;
 }
 
-.roster-drawer {
+.habituales-section {
   border-top: 1px solid #262c3a;
-  padding-top: 0.65rem;
+  padding-top: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.roster-drawer summary {
-  cursor: pointer;
-  color: #cbd5e1;
-  font-size: 0.9rem;
+.habituales-title {
+  font-size: 0.85rem;
   font-weight: 600;
+  color: #cbd5e1;
 }
 
-.roster-body {
-  margin-top: 0.65rem;
+.habituales-chips {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
 
-.roster-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.roster-row {
-  display: flex;
+.habitual-chip {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  border-radius: 999px;
   background: #0b0d12;
-  border: 1px solid #262c3a;
-  border-radius: 10px;
-  padding: 0.4rem 0.65rem;
+  border: 1px solid #2b3446;
+  overflow: hidden;
 }
 
-.roster-name {
-  font-size: 0.9rem;
-}
-
-.roster-lvl {
-  color: #94a3b8;
-  margin-left: 0.25rem;
-}
-
-.roster-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.btn-roster-add,
-.btn-roster-del {
-  min-height: 32px;
-  border-radius: 8px;
-  border: 1px solid #30384a;
-  background: #141821;
+.habitual-chip-add {
+  border: none;
+  background: transparent;
   color: #f8fafc;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.35rem 0.55rem 0.35rem 0.7rem;
   cursor: pointer;
 }
 
-.btn-roster-del {
+.habitual-chip-add:hover {
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.habitual-chip-lvl {
+  color: #94a3b8;
+  font-weight: 500;
+  margin-left: 0.2rem;
+}
+
+.habitual-chip-del {
+  border: none;
+  border-left: 1px solid #222938;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.75rem;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+}
+
+.habitual-chip-del:hover {
   color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.roster-footer {
+  border-top: 1px solid #1e2432;
+  padding-top: 0.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-roster-clear {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.35rem;
+  cursor: pointer;
+}
+
+.btn-roster-clear:hover {
+  color: #fca5a5;
 }
 
 .color-picker-panel {

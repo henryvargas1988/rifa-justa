@@ -1,4 +1,4 @@
-import type { RosterEntry } from '../domain/rosterMatcher';
+import { normalizePlayerKey, type RosterEntry } from '../domain/rosterMatcher';
 import type { StoredPlayer } from '../services/storage';
 
 interface ParticipantListProps {
@@ -24,6 +24,11 @@ export function ParticipantList({
   onRemoveFromRoster,
   onClearRoster,
 }: ParticipantListProps) {
+  const activeKeys = new Set(players.map((p) => normalizePlayerKey(p.name)));
+  const availableRoster = roster.filter(
+    (entry) => !activeKeys.has(normalizePlayerKey(entry.name)),
+  );
+
   return (
     <section className="panel" aria-label="Lista de participantes">
       <div className="panel-header">
@@ -91,42 +96,48 @@ export function ParticipantList({
         </ul>
       )}
 
-      {roster.length > 0 && (
-        <details className="roster-drawer">
-          <summary>Jugadores guardados ({roster.length})</summary>
-          <div className="roster-body">
-            <ul className="roster-list">
-              {roster.map((entry) => (
-                <li key={entry.name} className="roster-row">
-                  <span className="roster-name">
-                    {entry.name} <small className="roster-lvl">N{entry.level}</small>
-                  </span>
-                  <div className="roster-actions">
-                    <button
-                      type="button"
-                      className="btn-roster-add"
-                      aria-label={`Reutilizar a ${entry.name}`}
-                      onClick={() => onAddFromRoster(entry)}
-                    >
-                      + Agregar
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-roster-del"
-                      aria-label={`Olvidar a ${entry.name}`}
-                      onClick={() => onRemoveFromRoster(entry.name)}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="btn btn-ghost" onClick={onClearRoster}>
-              Limpiar catálogo guardado
-            </button>
+      {availableRoster.length > 0 && (
+        <div className="habituales-section" aria-label="Habituales disponibles">
+          <div className="habituales-header">
+            <span className="habituales-title">
+              Habituales ({availableRoster.length}) — toca para sumar
+            </span>
           </div>
-        </details>
+          <div className="habituales-chips">
+            {availableRoster.map((entry) => (
+              <div key={entry.name} className="habitual-chip">
+                <button
+                  type="button"
+                  className="habitual-chip-add"
+                  aria-label={`Reutilizar a ${entry.name}`}
+                  onClick={() => onAddFromRoster(entry)}
+                >
+                  + {entry.name} <span className="habitual-chip-lvl">N{entry.level}</span>
+                </button>
+                <button
+                  type="button"
+                  className="habitual-chip-del"
+                  aria-label={`Olvidar a ${entry.name}`}
+                  onClick={() => onRemoveFromRoster(entry.name)}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {roster.length > 0 && (
+        <div className="roster-footer">
+          <button
+            type="button"
+            className="btn-roster-clear"
+            onClick={onClearRoster}
+          >
+            Olvidar historial de niveles ({roster.length})
+          </button>
+        </div>
       )}
     </section>
   );

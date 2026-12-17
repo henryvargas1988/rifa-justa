@@ -126,10 +126,13 @@ describe('App - flujo principal de participantes y sorteo', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
 
-    // Limpiar la lista del partido no borra el catálogo guardado
+    // Mientras están en la lista actual, no se duplican como habituales disponibles
+    expect(screen.queryByLabelText('Habituales disponibles')).not.toBeInTheDocument();
+
+    // Limpiar la lista del partido muestra los habituales disponibles sin borrar el historial
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar lista' }));
     expect(screen.getByText('Participantes (0)')).toBeInTheDocument();
-    expect(screen.getByText('Jugadores guardados (2)')).toBeInTheDocument();
+    expect(screen.getByText(/Habituales \(2\)/)).toBeInTheDocument();
 
     // Importar lista nueva sin niveles -> autocompleta Gabo (5) y Walter (4)
     fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
