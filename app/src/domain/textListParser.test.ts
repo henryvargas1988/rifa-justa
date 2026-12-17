@@ -251,4 +251,20 @@ describe('parseParticipantsText - formatos de lista', () => {
       'Adrian',
     ]);
   });
+
+  it('limpia +) y rayas unicode iniciales sin romper teléfonos +506, y filtra ere-day', () => {
+    const res = parseParticipantsText('―josedanielzunig\nere-day\n+506 8583 1390\n+) Walter Esteban Lu');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.players.map((p) => p.name)).toEqual([
+      'josedanielzunig',
+      '+506 8583 1390',
+      'Walter Esteban Lu',
+    ]);
+    expect(shortenToFirstNames(res.players.map((p) => p.name))).toEqual([
+      'josedanielzunig',
+      '+506 8583 1390',
+      'Walter',
+    ]);
+  });
 });
