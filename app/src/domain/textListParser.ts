@@ -32,14 +32,17 @@ export type ParseOutcome =
     };
 
 const LEADING_DECORATION_RE =
-  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«—–|\uFE0F“”"']+/u;
+  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«<>—–|\uFE0F“”"']+/u;
 const LEADING_NUMBERING_RE = /^\d{1,3}(?:\s*[.):\-–—]\s*|\s+(?=\p{L}))/u;
 const AVATAR_ARTIFACT_RE =
   /^(?:[$»«]|MA|ww|E|Y|[A-Za-z]\s*[+»«—–]|[a-z](?=\s+[A-ZÁÉÍÓÚÑ]))\s*[—–\-+»«]?\s+(?=\p{L})/u;
 const PHONE_NUMBER_RE = /^\+\d{2,3}[\s\-]\d[\d\s\-]{5,}$/;
 
 const WHATSAPP_NOISE_LINE_RE =
-  /(?:yesterday|vesterday|today|ayer|hoy)\s*(?:at|a\s*las?)|^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to)\b|\b\d{1,2}:\d{2}\s*(?:am|pm)\b/i;
+  /^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to|poll votes|votos de la encuesta|me apunto(?:\s+\d+\s+votes?)?|\d+\s+votes?|liberty)\s*$/i;
+
+const INLINE_TIMESTAMP_RE =
+  /(?:^|\s+)(?:["'“”$»«EWY]|MA|ww)?\s*(?:(?:yesterday|vesterday|today|ayer|hoy)(?:\s*(?:at|a\s*las?))?\s*\d{0,2}:?\d{0,2}\s*(?:am|pm)?|\b\d{1,2}:\d{2}\s*(?:am|pm)\b).*$/i;
 
 const TRAILING_LEVEL_PATTERNS: RegExp[] = [
   /\s*\(([1-5])\)\s*$/,
@@ -90,11 +93,16 @@ function extractNameAndLevel(
     }
   }
 
-  // Limpiar puntuación residual al final (ej. comas o guiones sueltos).
-  text = text.replace(/[\s\-–—:,;]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+  // Limpiar puntuación residual y puntos suspensivos de truncado al final.
+  text = text
+    .replace(/\.{2,}$/g, '')
+    .replace(/[\s\-–—:,;]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 
-  // Debe contener al menos una letra para considerarse un nombre válido.
-  if (!text || !/\p{L}/u.test(text)) {
+  // Debe contener al menos 2 letras para evitar artefactos como "<" o letras sueltas.
+  const letterCount = (text.match(/\p{L}/gu) ?? []).length;
+  if (!text || letterCount < 2) {
     return null;
   }
 
@@ -127,14 +135,21 @@ export function parseParticipantsDetailed(
   const lines = input.split(/\r?\n/);
 
   for (const rawLine of lines) {
-    const line = rawLine.trim();
+    let line = rawLine.trim();
     if (!line) continue;
 
     // Ignorar encabezados tipo "Confirmados:" o "Lista jueves:" sin datos posteriores.
     if (line.endsWith(':')) continue;
 
-    // Ignorar líneas de timestamps o metadatos de WhatsApp.
+    // Ignorar líneas de metadatos/encabezados de WhatsApp.
     if (WHATSAPP_NOISE_LINE_RE.test(line)) continue;
+
+    // Recortar timestamps inline (ej. "GABO EXPRESS yesterday 6:32 PM" -> "GABO EXPRESS").
+    line = line.replace(INLINE_TIMESTAMP_RE, '').trim();
+    if (!line) continue;
+
+    // Verificar si tras limpiar prefijos quedó un encabezado de WhatsApp (ej. "< Poll votes").
+    if (WHATSAPP_NOISE_LINE_RE.test(cleanLeadingPrefixes(line))) continue;
 
     const segments = line.split(/[,;]+/);
     for (const segment of segments) {

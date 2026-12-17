@@ -204,4 +204,38 @@ describe('parseParticipantsText - formatos de lista', () => {
       'Daniel R.',
     ]);
   });
+
+  it('conserva nombres cuando el timestamp de WhatsApp viene en la misma línea (Poll votes iOS)', () => {
+    const pollVotesOcr = `
+      < Poll votes
+      Me apunto 9 votes
+      You yesterday 9:10 AM
+      GABO EXPRESS yesterday 6:32 PM
+      ~josedanielzunig... yesterday 11:09 AM
+      +506 8583 1390
+      Walter Esteban Lu... yesterday 9:26 AM
+      Adrian Lauren yesterday 9:17 AM
+      Jonathan Cedeno... yesterday 9:12 AM
+      Daniel Dskf Comp... yesterday 9:11 AM
+      Betho Luis Primo yesterday 9:11 AM
+      Victor Gerald yesterday 9:11 AM
+    `;
+
+    const res = parseParticipantsText(pollVotesOcr);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players.map((p) => p.name)).toEqual([
+      'You',
+      'GABO EXPRESS',
+      'josedanielzunig',
+      '+506 8583 1390',
+      'Walter Esteban Lu',
+      'Adrian Lauren',
+      'Jonathan Cedeno',
+      'Daniel Dskf Comp',
+      'Betho Luis Primo',
+      'Victor Gerald',
+    ]);
+  });
 });
