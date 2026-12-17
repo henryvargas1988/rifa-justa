@@ -32,14 +32,14 @@ export type ParseOutcome =
     };
 
 const LEADING_DECORATION_RE =
-  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«<>—–|\uFE0F“”"']+/u;
+  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«<>=\[\]()—–|\uFE0F“”"']+/u;
 const LEADING_NUMBERING_RE = /^\d{1,3}(?:\s*[.):\-–—]\s*|\s+(?=\p{L}))/u;
 const AVATAR_ARTIFACT_RE =
-  /^(?:[$»«]|MA|ww|E|Y|[A-Za-z]\s*[+»«—–]|[a-z](?=\s+[A-ZÁÉÍÓÚÑ]))\s*[—–\-+»«]?\s+(?=\p{L})/u;
+  /^(?:[$»«]|MA|ww|[A-Za-z]\s*[+»«—–=]|[A-Za-z](?=\s+\p{L}{2,}))\s*[—–\-+»«=]?\s+(?=\p{L})/u;
 const PHONE_NUMBER_RE = /^\+\d{2,3}[\s\-]\d[\d\s\-]{5,}$/;
 
 const WHATSAPP_NOISE_LINE_RE =
-  /^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to|poll votes|votos de la encuesta|me apunto(?:\s+\d+\s+votes?)?|\d+\s+votes?|liberty)\s*$/i;
+  /^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to|poll votes|votos de la encuesta|me apunto(?:\s+\d+\s+votes?)?|\d+\s+votes?)\s*$|\bLIBERTY\b/i;
 
 const INLINE_TIMESTAMP_RE =
   /(?:^|\s+)(?:["'“”$»«EWY]|MA|ww)?\s*(?:(?:yesterday|vesterday|today|ayer|hoy)(?:\s*(?:at|a\s*las?))?\s*\d{0,2}:?\d{0,2}\s*(?:am|pm)?|\b\d{1,2}:\d{2}\s*(?:am|pm)\b).*$/i;
@@ -197,7 +197,8 @@ export function shortenToFirstNames(names: readonly string[]): string[] {
     const trimmed = raw.trim();
     if (!trimmed || trimmed.startsWith('+')) return trimmed;
     const parts = trimmed.split(/\s+/);
-    return parts[0] || trimmed;
+    const firstValid = parts.find((p) => (p.match(/\p{L}/gu) ?? []).length >= 2);
+    return firstValid || parts[0] || trimmed;
   });
 
   const counts = new Map<string, number>();

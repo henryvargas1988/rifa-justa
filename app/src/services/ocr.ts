@@ -47,7 +47,7 @@ export function normalizeOcrPixels(data: Uint8ClampedArray): { inverted: boolean
   const avgLuma = totalLuma / pixelCount;
   const inverted = avgLuma < 128;
 
-  const contrast = 1.4;
+  const contrast = inverted ? 1.35 : 1.1;
   for (let i = 0; i < data.length; i += 4) {
     let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
     if (inverted) {

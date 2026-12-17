@@ -238,4 +238,17 @@ describe('parseParticipantsText - formatos de lista', () => {
       'Victor Gerald',
     ]);
   });
+
+  it('ignora ruido de barra de estado (LIBERTY) y artefactos iniciales (=, [, D, O) antes del nombre', () => {
+    const res = parseParticipantsText('all LIBERTY 72%\nD You\n[ GABO EXPRESS\nO Walter\n= Adrian');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.players.map((p) => p.name)).toEqual(['You', 'GABO EXPRESS', 'Walter', 'Adrian']);
+    expect(shortenToFirstNames(res.players.map((p) => p.name))).toEqual([
+      'You',
+      'GABO',
+      'Walter',
+      'Adrian',
+    ]);
+  });
 });
