@@ -1,4 +1,5 @@
 import type { DrawOption } from '../domain/teamBalancer';
+import { getTeamColorPreset } from '../domain/teamColors';
 
 export type ImageFormat = 'png' | 'jpg';
 
@@ -94,6 +95,7 @@ function drawRoundedRect(
 export async function renderOptionsToBlob(
   options: readonly DrawOption[],
   format: ImageFormat,
+  teamColors: readonly string[] = [],
 ): Promise<Blob> {
   if (typeof document === 'undefined') {
     throw new Error('La exportación de imagen requiere un entorno de navegador.');
@@ -146,21 +148,21 @@ export async function renderOptionsToBlob(
       const row = Math.floor(teamIdx / box.cols);
       const tx = cardX + col * colW;
       const ty = cardY + layout.headerHeight + row * singleGridRowH;
-      const isLight = team.index % 2 === 0;
+      const preset = getTeamColorPreset(team.index, teamColors);
 
       // Fondo de columna
-      ctx.fillStyle = isLight ? '#ffffff' : '#050608';
+      ctx.fillStyle = preset.bg;
       ctx.fillRect(tx, ty, colW, singleGridRowH);
 
       // Título EQUIPO X
-      ctx.fillStyle = isLight ? '#111827' : '#f8fafc';
+      ctx.fillStyle = preset.text;
       ctx.font = '700 17px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`EQUIPO ${team.index}`, tx + colW / 2, ty + 30);
 
       // Línea divisoria sutil bajo el título
-      ctx.fillStyle = isLight ? '#cbd5e1' : '#334155';
+      ctx.fillStyle = preset.divider;
       ctx.fillRect(tx + colW / 2 - 22, ty + 48, 44, 2);
 
       // Tarjetas de jugadores (sin niveles)
@@ -170,13 +172,13 @@ export async function renderOptionsToBlob(
 
       for (const player of team.players) {
         drawRoundedRect(ctx, tx + pillMarginX, pillY, pillW, layout.pillHeight, 12);
-        ctx.fillStyle = isLight ? '#f3f4f6' : '#111318';
+        ctx.fillStyle = preset.pillBg;
         ctx.fill();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = isLight ? '#e2e8f0' : '#262932';
+        ctx.strokeStyle = preset.pillBorder;
         ctx.stroke();
 
-        ctx.fillStyle = isLight ? '#111827' : '#f8fafc';
+        ctx.fillStyle = preset.text;
         ctx.font = '600 17px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -217,12 +219,13 @@ export async function buildExportFiles(
   options: readonly DrawOption[],
   format: ImageFormat,
   mode: 'combined' | 'separate',
+  teamColors: readonly string[] = [],
 ): Promise<File[]> {
   const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
   const ext = format === 'jpg' ? 'jpg' : 'png';
 
   if (mode === 'combined' || options.length === 1) {
-    const blob = await renderOptionsToBlob(options, format);
+    const blob = await renderOptionsToBlob(options, format, teamColors);
     const filename =
       options.length === 1
         ? `rifajusta-opcion-${options[0].optionIndex}.${ext}`
@@ -232,7 +235,7 @@ export async function buildExportFiles(
 
   const files: File[] = [];
   for (const opt of options) {
-    const blob = await renderOptionsToBlob([opt], format);
+    const blob = await renderOptionsToBlob([opt], format, teamColors);
     files.push(new File([blob], `rifajusta-opcion-${opt.optionIndex}.${ext}`, { type: mimeType }));
   }
   return files;

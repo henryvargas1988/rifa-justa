@@ -176,4 +176,24 @@ describe('App - flujo principal de participantes y sorteo', () => {
     delete (window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown })
       .__RIFA_JUSTA_OCR_ENGINE__;
   });
+
+  it('permite personalizar colores por equipo en la misma pantalla y restablecer defaults', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Adrian, Walter, Mino, Betho' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear equipos' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Colores' }));
+
+    const redBtn = screen.getByLabelText('Equipo 1 color Rojo');
+    fireEvent.click(redBtn);
+    expect(redBtn).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer colores por defecto' }));
+    expect(screen.getByLabelText('Equipo 1 color Negro')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Equipo 2 color Blanco')).toHaveAttribute('aria-pressed', 'true');
+  });
 });

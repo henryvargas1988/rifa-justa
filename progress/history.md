@@ -35,3 +35,5 @@ al cerrar la sesión; no reescribas entradas viejas.
 - 2026-12-17 20:08 UTC — feature 008 cerrada (sdd)
 
 - 2026-12-17 20:12 UTC — feature 010 cerrada (fast)
+
+- 2026-12-17 20:16 UTC — feature 011 cerrada (fast)

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { formatOptionsText } from '../domain/formatTeamsText';
 import type { DrawOption } from '../domain/teamBalancer';
+import { getTeamColorPreset, TEAM_COLOR_PRESETS } from '../domain/teamColors';
 import {
   buildExportFiles,
   shareOrDownloadFiles,
@@ -10,15 +11,26 @@ import {
 
 interface TeamsResultProps {
   options: readonly DrawOption[];
+  teamColors: readonly string[];
+  onChangeTeamColor: (teamIndex: number, colorId: string) => void;
+  onResetTeamColors: () => void;
 }
 
-export function TeamsResult({ options }: TeamsResultProps) {
+export function TeamsResult({
+  options,
+  teamColors,
+  onChangeTeamColor,
+  onResetTeamColors,
+}: TeamsResultProps) {
   const [showLevelsPreview, setShowLevelsPreview] = useState(false);
+  const [showColorPicker, setShowColorPicker] = useState(false);
   const [format, setFormat] = useState<ImageFormat>('png');
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied'>('idle');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const teamCount = options[0]?.teams.length ?? 2;
 
   async function handleCopy() {
     const text = formatOptionsText(options);
@@ -40,7 +52,7 @@ export function TeamsResult({ options }: TeamsResultProps) {
     setExportError(null);
     setActionMessage(null);
     try {
-      const files = await buildExportFiles(targetOptions, format, mode);
+      const files = await buildExportFiles(targetOptions, format, mode, teamColors);
       for (const file of files) {
         triggerFileDownload(file);
       }
@@ -61,7 +73,7 @@ export function TeamsResult({ options }: TeamsResultProps) {
     setExportError(null);
     setActionMessage(null);
     try {
-      const files = await buildExportFiles(targetOptions, format, mode);
+      const files = await buildExportFiles(targetOptions, format, mode, teamColors);
       const outcome = await shareOrDownloadFiles(files, 'Equipos RifaJusta');
       setActionMessage(
         outcome === 'shared'
@@ -99,8 +111,16 @@ export function TeamsResult({ options }: TeamsResultProps) {
 
       <div className="export-toolbar" aria-label="Opciones de exportación de imagen">
         <div className="format-row">
-          <span className="format-label">Formato de imagen:</span>
+          <span className="format-label">Formato y estilo:</span>
           <div className="format-pills" role="group" aria-label="Formato de imagen">
+            <button
+              type="button"
+              className={`pill-btn ${showColorPicker ? 'is-active' : ''}`}
+              aria-expanded={showColorPicker}
+              onClick={() => setShowColorPicker((v) => !v)}
+            >
+              Colores
+            </button>
             <button
               type="button"
               className={`pill-btn ${format === 'png' ? 'is-active' : ''}`}
@@ -119,6 +139,39 @@ export function TeamsResult({ options }: TeamsResultProps) {
             </button>
           </div>
         </div>
+
+        {showColorPicker && (
+          <div className="color-picker-panel" aria-label="Personalizar colores de equipos">
+            {Array.from({ length: teamCount }, (_, i) => i + 1).map((teamIdx) => {
+              const activePreset = getTeamColorPreset(teamIdx, teamColors);
+              return (
+                <div key={teamIdx} className="color-team-row">
+                  <span className="color-team-label">Equipo {teamIdx}</span>
+                  <div className="color-swatches">
+                    {TEAM_COLOR_PRESETS.map((preset) => {
+                      const isSelected = activePreset.id === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className={`color-swatch ${isSelected ? 'is-selected' : ''}`}
+                          style={{ backgroundColor: preset.swatch }}
+                          aria-label={`Equipo ${teamIdx} color ${preset.label}`}
+                          aria-pressed={isSelected}
+                          title={preset.label}
+                          onClick={() => onChangeTeamColor(teamIdx, preset.id)}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            <button type="button" className="btn btn-ghost" onClick={onResetTeamColors}>
+              Restablecer colores por defecto
+            </button>
+          </div>
+        )}
 
         <div className="export-buttons">
           <button
@@ -186,11 +239,19 @@ export function TeamsResult({ options }: TeamsResultProps) {
 
             <div className={`teams-grid ${opt.teams.length === 2 ? 'is-two-teams' : ''}`}>
               {opt.teams.map((team) => {
-                const isLight = team.index % 2 === 0;
+                const preset = getTeamColorPreset(team.index, teamColors);
+                const teamStyle = {
+                  '--team-bg': preset.bg,
+                  '--team-text': preset.text,
+                  '--team-pill-bg': preset.pillBg,
+                  '--team-pill-border': preset.pillBorder,
+                } as CSSProperties;
+
                 return (
                   <article
                     key={team.index}
-                    className={`team-card ${isLight ? 'team-light' : 'team-dark'}`}
+                    className="team-card team-themed"
+                    style={teamStyle}
                   >
                     <header className="team-card-header">
                       <h4>EQUIPO {team.index}</h4>

@@ -8,9 +8,11 @@ import { shortenToFirstNames } from './domain/textListParser';
 import {
   loadPlayers,
   loadRoster,
+  loadTeamColors,
   loadTeamCount,
   savePlayers,
   saveRoster,
+  saveTeamColors,
   saveTeamCount,
   upsertRosterEntries,
   type StoredPlayer,
@@ -26,6 +28,7 @@ function createPlayerId(): string {
 export default function App() {
   const [players, setPlayers] = useState<StoredPlayer[]>(() => loadPlayers());
   const [roster, setRoster] = useState<RosterEntry[]>(() => loadRoster());
+  const [teamColors, setTeamColors] = useState<string[]>(() => loadTeamColors());
   const [teamCount, setTeamCount] = useState<number>(() => loadTeamCount(2));
   const [optionCount, setOptionCount] = useState<number>(1);
   const [drawOptions, setDrawOptions] = useState<DrawOption[] | null>(null);
@@ -42,6 +45,10 @@ export default function App() {
   useEffect(() => {
     saveTeamCount(teamCount);
   }, [teamCount]);
+
+  useEffect(() => {
+    saveTeamColors(teamColors);
+  }, [teamColors]);
 
   function handleAddPlayers(drafts: DraftPlayer[], mode: 'append' | 'replace') {
     const newItems: StoredPlayer[] = drafts.map((d) => ({
@@ -103,6 +110,18 @@ export default function App() {
 
   function handleClearRoster() {
     setRoster([]);
+  }
+
+  function handleChangeTeamColor(teamIndex: number, colorId: string) {
+    setTeamColors((prev) => {
+      const next = [...prev];
+      next[teamIndex - 1] = colorId;
+      return next;
+    });
+  }
+
+  function handleResetTeamColors() {
+    setTeamColors([]);
   }
 
   function handleDraw() {
@@ -200,7 +219,14 @@ export default function App() {
         )}
       </section>
 
-      {drawOptions && <TeamsResult options={drawOptions} />}
+      {drawOptions && (
+        <TeamsResult
+          options={drawOptions}
+          teamColors={teamColors}
+          onChangeTeamColor={handleChangeTeamColor}
+          onResetTeamColors={handleResetTeamColors}
+        />
+      )}
     </main>
   );
 }

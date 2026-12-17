@@ -312,14 +312,14 @@ body {
   border: 1px solid #2b3242;
 }
 
-.team-dark {
-  background: #07080b;
-  color: #f8fafc;
+.team-themed {
+  background: var(--team-bg, #050608);
+  color: var(--team-text, #f8fafc);
 }
 
-.team-light {
-  background: #f8fafc;
-  color: #0f172a;
+.team-themed .team-player-pill {
+  background: var(--team-pill-bg, #111318);
+  border: 1px solid var(--team-pill-border, #262932);
 }
 
 .team-card-header {
@@ -643,4 +643,48 @@ body {
 
 .btn-roster-del {
   color: #f87171;
+}
+
+.color-picker-panel {
+  border-top: 1px solid #262c3a;
+  padding-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.color-team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.color-team-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid #475569;
+  cursor: pointer;
+  padding: 0;
+}
+
+.color-swatch.is-selected {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+  transform: scale(1.08);
 }

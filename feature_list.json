@@ -157,6 +157,20 @@
         "Al importar por texto o foto sin nivel explícito, se asigna automáticamente el nivel del catálogo si hay coincidencia",
         "La UI permite ver/reutilizar/eliminar jugadores del catálogo guardado y ./init.sh termina en verde"
       ]
+    },
+    {
+      "id": "011",
+      "name": "team_colors_customization",
+      "title": "Personalización de colores por equipo en vista y exportación",
+      "description": "Permitir personalizar el color de cada equipo desde una paleta curada en la misma pantalla de resultados (por defecto 1: Negro, 2: Blanco, 3: Rojo, 4: Azul), reflejando el cambio en vivo tanto en UI como en la imagen PNG/JPG exportada y guardándolo en localStorage.",
+      "lane": "fast",
+      "status": "done",
+      "acceptance": [
+        "teamColors.ts define paleta curada con defaults 1: Negro, 2: Blanco, 3: Rojo, 4: Azul y contraste garantizado",
+        "TeamsResult permite desplegar el selector de colores por equipo, cambiar colores en vivo y restablecer defaults",
+        "imageExporter.ts aplica los colores personalizados al renderizar PNG/JPG y storage.ts los persiste en localStorage",
+        "Pruebas unitarias y E2E en verde mediante ./init.sh"
+      ]
     }
   ]
 }

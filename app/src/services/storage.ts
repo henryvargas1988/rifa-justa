@@ -1,4 +1,5 @@
 import { normalizePlayerKey, type RosterEntry } from '../domain/rosterMatcher';
+import { isValidTeamColorId } from '../domain/teamColors';
 
 export interface StoredPlayer {
   id: string;
@@ -9,6 +10,7 @@ export interface StoredPlayer {
 const PLAYERS_KEY = 'rifa_justa_players_v1';
 const TEAM_COUNT_KEY = 'rifa_justa_team_count_v1';
 const ROSTER_KEY = 'rifa_justa_roster_v1';
+const TEAM_COLORS_KEY = 'rifa_justa_team_colors_v1';
 
 function isValidPlayer(value: unknown): value is StoredPlayer {
   if (!value || typeof value !== 'object') return false;
@@ -121,4 +123,24 @@ export function upsertRosterEntries(
   }
 
   return Array.from(byKey.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+
+export function loadTeamColors(): string[] {
+  try {
+    const raw = window.localStorage.getItem(TEAM_COLORS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => (typeof item === 'string' && isValidTeamColorId(item) ? item : ''));
+  } catch {
+    return [];
+  }
+}
+
+export function saveTeamColors(colors: readonly string[]): void {
+  try {
+    window.localStorage.setItem(TEAM_COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // Ignorar fallo de cuota.
+  }
 }
