@@ -301,10 +301,10 @@ describe('App - flujo principal de participantes y sorteo', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copiar lista' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar texto de participantes' }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith('1. Sebas\n2. Walter');
     });
-    expect(screen.getByRole('button', { name: 'Copiado' })).toBeInTheDocument();
+    expect(screen.getByText('Copiado')).toBeInTheDocument();
   });
 });

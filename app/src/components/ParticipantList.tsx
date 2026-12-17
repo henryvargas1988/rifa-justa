@@ -102,9 +102,10 @@ export function ParticipantList({
             <button
               type="button"
               className="btn btn-ghost btn-ghost-pill"
+              aria-label="Copiar texto de participantes"
               onClick={() => void handleCopyNumberedList()}
             >
-              {copiedList ? 'Copiado' : 'Copiar lista'}
+              {copiedList ? 'Copiado' : 'Copiar texto'}
             </button>
             <button type="button" className="btn btn-ghost btn-ghost-danger" onClick={onClearAll}>
               Limpiar lista
