@@ -276,11 +276,10 @@ export default function App() {
           ) : (
             <section className="panel results-placeholder" aria-label="Vista previa del sorteo">
               {players.length === 0 ? (
-                <ol className="quick-guide">
-                  <li>Pega una lista de WhatsApp o sube tus capturas.</li>
-                  <li>Ajusta el nivel (N1–N5) si hace falta.</li>
-                  <li>Sortea y comparte la imagen con tus equipos.</li>
-                </ol>
+                <p className="empty-state">
+                  Aquí aparecerán los equipos sorteados y las opciones para exportar o compartir
+                  imagen.
+                </p>
               ) : (
                 <>
                   <p className="results-placeholder-summary">

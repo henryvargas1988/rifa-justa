@@ -223,7 +223,7 @@ describe('App - flujo principal de participantes y sorteo', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Desde foto' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Pegar imagen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar imagen (Cmd+V / Ctrl+V)' }));
 
     const preview = await screen.findByLabelText('Vista previa editable de nombres reconocidos');
     expect(preview).toHaveValue('Henry\nGabo');

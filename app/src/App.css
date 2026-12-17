@@ -54,16 +54,6 @@ body {
   color: #e2e8f0;
 }
 
-.quick-guide {
-  margin: 0;
-  padding-left: 1.2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  color: #94a3b8;
-  font-size: 0.88rem;
-}
-
 @media (min-width: 920px) {
   .results-placeholder {
     display: flex;
@@ -589,6 +579,10 @@ body {
   gap: 0.5rem;
 }
 
+.photo-paste-row.is-single {
+  grid-template-columns: 1fr;
+}
+
 @media (max-width: 380px) {
   .photo-paste-row {
     grid-template-columns: 1fr;
@@ -865,6 +859,9 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  max-height: 120px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
 }
 
 .habitual-chip {

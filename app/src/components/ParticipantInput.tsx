@@ -40,12 +40,32 @@ interface ParticipantInputProps {
 
 type InputMode = 'single' | 'paste' | 'photo';
 
+const INPUT_MODE_STORAGE_KEY = 'rifa-justa:input-mode';
+
+function loadSavedInputMode(): InputMode {
+  try {
+    const saved = localStorage.getItem(INPUT_MODE_STORAGE_KEY);
+    if (saved === 'single' || saved === 'paste' || saved === 'photo') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  return 'single';
+}
+
+function detectTouchDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+}
+
 export function ParticipantInput({
   roster,
   participantCount,
   onAddPlayers,
 }: ParticipantInputProps) {
-  const [mode, setMode] = useState<InputMode>('single');
+  const [mode, setMode] = useState<InputMode>(() => loadSavedInputMode());
+  const isTouchDevice = detectTouchDevice();
   const [name, setName] = useState('');
   const [level, setLevel] = useState(3);
   const [pasteText, setPasteText] = useState('');
@@ -62,6 +82,11 @@ export function ParticipantInput({
 
   function switchMode(nextMode: InputMode) {
     setMode(nextMode);
+    try {
+      localStorage.setItem(INPUT_MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // Ignore storage errors
+    }
     setError(null);
     setInfoMessage(null);
   }
@@ -469,30 +494,30 @@ export function ParticipantInput({
                 onChange={(e) => void handleImageSelected(e, false)}
               />
             </label>
-            <div className="photo-paste-row">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={ocrBusy}
-                onClick={handlePasteButtonClick}
-              >
-                Pegar imagen
-              </button>
-              <div
-                contentEditable={!ocrBusy}
-                suppressContentEditableWarning
-                inputMode="none"
-                role="textbox"
-                aria-label="Mantén presionado aquí para pegar imagen en iPhone"
-                data-placeholder="iPhone: mantén → Pegar"
-                className="paste-image-zone"
-                onPaste={handlePasteZone}
-              />
+            <div className="photo-paste-row is-single">
+              {isTouchDevice ? (
+                <div
+                  contentEditable={!ocrBusy}
+                  suppressContentEditableWarning
+                  inputMode="none"
+                  role="textbox"
+                  aria-label="Mantén presionado aquí para pegar imagen en iPhone"
+                  data-placeholder="Mantén presionado aquí → Pegar imagen"
+                  className="paste-image-zone"
+                  onPaste={handlePasteZone}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={ocrBusy}
+                  onClick={handlePasteButtonClick}
+                >
+                  Pegar imagen (Cmd+V / Ctrl+V)
+                </button>
+              )}
             </div>
           </div>
-          <p className="ocr-hint">
-            Tip: también puedes usar Cmd+V / Ctrl+V directo en esta pantalla.
-          </p>
 
           {ocrBusy && ocrProgress && (
             <div className="ocr-progress" role="status" aria-live="polite">
