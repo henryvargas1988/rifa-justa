@@ -28,6 +28,9 @@ export function ParticipantList({
   const availableRoster = roster.filter(
     (entry) => !activeKeys.has(normalizePlayerKey(entry.name)),
   );
+  const hasMultiWordNames = players.some(
+    (p) => p.name.trim().split(/\s+/).length > 1,
+  );
 
   return (
     <section className="panel" aria-label="Lista de participantes">
@@ -35,9 +38,15 @@ export function ParticipantList({
         <h2>Participantes ({players.length})</h2>
         {players.length > 0 && (
           <div className="panel-header-actions">
-            <button type="button" className="btn btn-ghost btn-ghost-pill" onClick={onShortenNames}>
-              Solo 1er nombre
-            </button>
+            {hasMultiWordNames && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-ghost-pill"
+                onClick={onShortenNames}
+              >
+                Acortar a 1er nombre
+              </button>
+            )}
             <button type="button" className="btn btn-ghost btn-ghost-danger" onClick={onClearAll}>
               Limpiar lista
             </button>
@@ -53,44 +62,36 @@ export function ParticipantList({
         <ul className="player-list">
           {players.map((player, index) => (
             <li key={player.id} className="player-row">
-              <div className="player-row-main">
-                <span className="player-row-num" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <input
-                  type="text"
-                  className="player-name-input"
-                  aria-label={`Nombre de ${player.name}`}
-                  value={player.name}
-                  onChange={(e) => onUpdatePlayer(player.id, { name: e.target.value })}
-                />
-                <button
-                  type="button"
-                  className="btn-icon"
-                  aria-label={`Eliminar a ${player.name}`}
-                  onClick={() => onRemovePlayer(player.id)}
-                >
-                  ✕
-                </button>
-              </div>
-              <div
-                className="player-level-pills"
-                role="group"
+              <span className="player-row-num" aria-hidden="true">
+                {index + 1}
+              </span>
+              <input
+                type="text"
+                className="player-name-input"
+                aria-label={`Nombre de ${player.name}`}
+                value={player.name}
+                onChange={(e) => onUpdatePlayer(player.id, { name: e.target.value })}
+              />
+              <select
+                className={`level-select compact level-${player.level}`}
                 aria-label={`Nivel de ${player.name}`}
+                value={player.level}
+                onChange={(e) => onUpdatePlayer(player.id, { level: Number(e.target.value) })}
               >
                 {[1, 2, 3, 4, 5].map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    className={`level-pill level-${lvl} ${player.level === lvl ? 'is-active' : ''}`}
-                    aria-label={`Nivel ${lvl} para ${player.name}`}
-                    aria-pressed={player.level === lvl}
-                    onClick={() => onUpdatePlayer(player.id, { level: lvl })}
-                  >
+                  <option key={lvl} value={lvl}>
                     N{lvl}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </select>
+              <button
+                type="button"
+                className="btn-icon"
+                aria-label={`Eliminar a ${player.name}`}
+                onClick={() => onRemovePlayer(player.id)}
+              >
+                ✕
+              </button>
             </li>
           ))}
         </ul>

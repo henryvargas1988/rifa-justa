@@ -291,7 +291,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
               </option>
             ))}
           </select>
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="btn btn-secondary">
             Agregar
           </button>
         </form>

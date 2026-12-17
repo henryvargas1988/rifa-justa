@@ -225,13 +225,39 @@ export default function App() {
         )}
       </section>
 
-          {drawOptions && (
+          {drawOptions ? (
             <TeamsResult
               options={drawOptions}
               teamColors={teamColors}
               onChangeTeamColor={handleChangeTeamColor}
               onResetTeamColors={handleResetTeamColors}
             />
+          ) : (
+            <section className="panel results-placeholder" aria-label="Vista previa del sorteo">
+              {players.length === 0 ? (
+                <p className="empty-state">
+                  Agrega o pega participantes a la izquierda para armar equipos equilibrados.
+                </p>
+              ) : (
+                <>
+                  <p className="results-placeholder-summary">
+                    <strong>{players.length}</strong>{' '}
+                    {players.length === 1 ? 'participante listo' : 'participantes listos'} · Nivel
+                    promedio{' '}
+                    <strong>
+                      {(
+                        players.reduce((sum, p) => sum + p.level, 0) / players.length
+                      ).toFixed(1)}
+                    </strong>
+                  </p>
+                  <p className="empty-state">
+                    Pulsa <strong>Sortear equipos</strong> para generar {optionCount}{' '}
+                    {optionCount === 1 ? 'opción equilibrada' : 'opciones equilibradas'} en{' '}
+                    {teamCount} equipos y exportar la imagen.
+                  </p>
+                </>
+              )}
+            </section>
           )}
         </div>
       </div>
