@@ -68,38 +68,49 @@ export async function runGeminiVision(
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ProviderResult> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetchImpl(endpoint, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            { text: VISION_PROMPT },
-            { inlineData: { mimeType, data: imageBase64 } },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  let lastReason = 'Sin respuesta de Gemini';
 
-  if (!res.ok) {
-    const errBody = await res.text().catch(() => '');
-    return { text: null, reason: `HTTP ${res.status}: ${errBody.slice(0, 180)}` };
+  for (const model of models) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: VISION_PROMPT },
+              { inlineData: { mimeType, data: imageBase64 } },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      lastReason = `HTTP ${res.status} (${model}): ${errBody.slice(0, 180)}`;
+      if (res.status === 404) continue;
+      return { text: null, reason: lastReason };
+    }
+
+    const payload = (await res.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    const parsed = parseVisionResponseText(rawText);
+    if (parsed) return { text: parsed };
+    lastReason = `Respuesta vacía de ${model}`;
   }
-  const payload = (await res.json()) as {
-    candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
-    }>;
-  };
-  const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  const parsed = parseVisionResponseText(rawText);
-  return parsed ? { text: parsed } : { text: null, reason: 'Respuesta vacía de Gemini' };
+
+  return { text: null, reason: lastReason };
 }
 
 function extractWorkersAiText(rawResult: unknown): string {

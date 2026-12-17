@@ -426,7 +426,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                 <p className="ocr-hint">
                   Motor usado:{' '}
                   {ocrProvider === 'gemini'
-                    ? 'Gemini 2.5 Flash'
+                    ? 'Gemini Vision'
                     : ocrProvider === 'workers-ai'
                       ? 'Cloudflare Workers AI'
                       : 'OCR local (Tesseract)'}

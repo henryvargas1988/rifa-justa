@@ -63,7 +63,7 @@ describe('handleOcrNamesRequest - cascada Gemini -> Workers AI -> fallback', () 
       ok: true,
       provider: 'workers-ai',
       text: 'Walter\nBetho',
-      fallbackFrom: { gemini: 'HTTP 429: rate limit' },
+      fallbackFrom: { gemini: 'HTTP 429 (gemini-3.5-flash-lite): rate limit' },
     });
   });
 
