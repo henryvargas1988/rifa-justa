@@ -1,39 +1,50 @@
 # Arquitectura
 
-ESTADO: plantilla
-
-Este archivo lo rellena la feature `001`. Hasta entonces no es una
-especificación de producto: es un formulario.
+ESTADO: definido
 
 ## Problema
 
-Qué duele y para quién. Una frase, luego el detalle mínimo.
+Organizar equipos parejos para partidos o juegos casuales suele ser lento e injusto: las listas de jugadores llegan desordenadas por WhatsApp, notas o capturas de pantalla, y armar equipos a mano o al azar puro genera desbalance o discusiones.
 
 ## Usuarios
 
-Quién lo usa y qué intenta conseguir.
+Organizadores y jugadores de deportes o juegos casuales en Latinoamérica (fútbol, básquet, voleibol, videojuegos, juegos de mesa) que usan principalmente su teléfono (iOS o Android) en español neutro, sin querer depender de cuentas, servidores ni suscripciones a tiendas en esta etapa.
 
 ## Fuera de alcance
 
-Qué no se va a construir en esta etapa. Escribe tres límites concretos.
+1. Cuentas de usuario, autenticación, perfiles en la nube o sincronización multidispositivo en tiempo real.
+2. Dependencia obligatoria de APIs de IA en la nube o backend propio para parsear listas, leer imágenes o sortear equipos.
+3. Empaquetado nativo inmediato para App Store / Google Play (la arquitectura web/PWA queda preparada para envolver con Capacitor en una etapa posterior).
 
 ## Dirección de código
 
-- Stack:
-- Directorio de código:
-- Directorio de tests:
-- Comando de verificación: `./init.sh` y, si hace falta, `scripts/verify.sh`
-- Interfaz: hay / no hay. Si hay, herramienta del recorrido de usuario:
+- Stack: TypeScript + React + Vite (PWA offline-first con Service Worker), desplegada como sitio estático en Cloudflare Pages; OCR local en el navegador con `Tesseract.js` (WebAssembly) y persistencia local (`localStorage` / `IndexedDB`).
+- Directorio de código: `app/` (`app/src/` para código fuente de la aplicación, separado de los scripts del arnés).
+- Directorio de tests: `app/src/**/__tests__/` o archivos `*.test.ts(x)` ejecutados con Vitest.
+- Comando de verificación: `./init.sh` (delegará en `scripts/verify.sh` una vez que exista `app/`).
+- Interfaz: hay (aplicación web móvil-first / PWA). Herramienta del recorrido de usuario: navegador Chrome vía subagente `browser` (Chrome DevTools) sobre el servidor local de Vite/preview.
 
 ## Qué significa hacer un buen trabajo
 
-Sustituye esta lista cuando el producto exista. Mientras tanto:
-
 - El cambio cabe en la feature que está `in_progress`.
-- El comportamiento nuevo tiene una prueba o un comando que falla si se rompe.
+- La lógica de dominio (parser de texto, algoritmo de sorteo balanceado, validaciones) es pura, determinística y tiene pruebas unitarias reales que fallan si se rompe.
+- La app funciona offline en iOS Safari como PWA tras la carga inicial, en español neutro, con revisión editable obligatoria tras pegado masivo o OCR.
 - Las dependencias nuevas se justifican en la feature, no se añaden de paso.
 
 ## Flujo de datos
 
-Dibuja aquí el camino de una petición o de un comando cuando ya se conozca.
-No adelantes capas (servicios, repositorios, colas) sin una feature que las pida.
+```text
+[Entrada: manual | texto/lista pegada | imagen/foto]
+        │
+        ▼
+[Parser local determinístico  ó  OCR local (Tesseract.js en Web Worker)]
+        │
+        ▼
+[Lista editable de participantes: (nombre, nivel 1..5)] ◄──► [Persistencia local (localStorage / IndexedDB)]
+        │
+        ▼
+[Algoritmo de sorteo equilibrado (N >= 2 equipos, aleatoriedad controlada)]
+        │
+        ▼
+[Vista de equipos generados: balance, re-sortear, copiar/compartir texto]
+```

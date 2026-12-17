@@ -1,11 +1,20 @@
 {
-  "project": "PENDIENTE",
-  "description": "Sustituye esta descripción por la del producto. Este repositorio es el arnés, no la aplicación.",
+  "project": "RifaJusta",
+  "description": "PWA en español neutro para armar y sortear equipos equilibrados desde entrada manual, texto pegado o imágenes (OCR local), alojada en Cloudflare Pages.",
   "rules": {
     "one_feature_at_a_time": true,
     "require_verification_to_close": true,
-    "valid_status": ["pending", "spec_ready", "in_progress", "done", "blocked"],
-    "valid_lane": ["fast", "sdd"]
+    "valid_status": [
+      "pending",
+      "spec_ready",
+      "in_progress",
+      "done",
+      "blocked"
+    ],
+    "valid_lane": [
+      "fast",
+      "sdd"
+    ]
   },
   "features": [
     {
@@ -14,7 +23,7 @@
       "title": "Definir el contrato del producto",
       "description": "Rellena la arquitectura y las convenciones reales. Hasta que esta feature esté done, no hay código de producto.",
       "lane": "fast",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "docs/architecture.md reemplaza la línea ESTADO: plantilla por ESTADO: definido, y describe problema, usuarios, fuera de alcance y directorio de código",
         "docs/conventions.md nombra el stack, dónde vive el código y cómo se reportan los errores",
@@ -22,6 +31,89 @@
         "Si ya existe una forma de ejecutar el producto, scripts/verify.sh la usa; si todavía no hay código, el modo sin suite de init.sh es válido",
         "Si el producto tiene interfaz, docs/architecture.md nombra la herramienta del recorrido de usuario; si no tiene interfaz, lo dice explícitamente",
         "./init.sh termina en verde"
+      ]
+    },
+    {
+      "id": "002",
+      "name": "app_bootstrap_pwa",
+      "title": "Inicializar proyecto React + TypeScript + Vite y verificación",
+      "description": "Crear la base de la aplicación en app/ con React, TypeScript, Vite y Vitest, y configurar scripts/verify.sh para ejecutar tests y build.",
+      "lane": "fast",
+      "status": "pending",
+      "acceptance": [
+        "Existe app/package.json con React, TypeScript, Vite y Vitest configurados",
+        "Existe scripts/verify.sh ejecutable que corre los tests unitarios y el build de producción de app/",
+        "La app base renderiza en navegador sin errores de consola y muestra el título RifaJusta",
+        "./init.sh termina en verde ejecutando scripts/verify.sh"
+      ]
+    },
+    {
+      "id": "003",
+      "name": "team_balancer_domain",
+      "title": "Algoritmo de sorteo equilibrado de equipos",
+      "description": "Implementar en app/src/domain/ el algoritmo de reparto equilibrado para 2 o más equipos según nivel de rendimiento (1-5) con aleatoriedad controlada.",
+      "lane": "sdd",
+      "status": "pending",
+      "acceptance": [
+        "Reparte N participantes en K equipos (K >= 2) manteniendo tamaños parejos (diferencia máxima de 1 jugador)",
+        "Minimiza la diferencia de nivel total entre equipos y permite variar combinaciones al re-sortear cuando hay empates o permutaciones equivalentes",
+        "Rechaza entradas inválidas (menos jugadores que equipos, K < 2, niveles fuera de 1..5 o nombres vacíos) con errores explícitos",
+        "Todas las reglas y casos borde tienen tests unitarios en Vitest"
+      ]
+    },
+    {
+      "id": "004",
+      "name": "text_list_parser",
+      "title": "Parser flexible de texto y listas pegadas",
+      "description": "Implementar en app/src/domain/ un parser determinístico capaz de extraer nombres (y niveles opcionales) desde texto libre, listas de WhatsApp, numeraciones, viñetas o comas.",
+      "lane": "sdd",
+      "status": "pending",
+      "acceptance": [
+        "Extrae nombres limpios desde listas numeradas (1. Juan, 2- Pedro), viñetas, saltos de línea y listas separadas por comas",
+        "Detecta nivel opcional (1..5) cuando viene junto al nombre (ej. 'Juan 4' o 'Juan (4)') y asigna nivel por defecto configurable cuando no viene",
+        "Ignora líneas vacías, encabezados comunes o ruido sin perder nombres válidos y reporta explícitamente si no se encontró ningún participante",
+        "Todos los formatos soportados y casos borde tienen tests unitarios en Vitest"
+      ]
+    },
+    {
+      "id": "005",
+      "name": "participants_and_draw_ui",
+      "title": "Interfaz móvil-first para gestionar jugadores y sortear equipos",
+      "description": "Construir la UI principal en español neutro para agregar/editar participantes, pegar listas, ajustar niveles (1-5), elegir cantidad de equipos, sortear, re-sortear y copiar/compartir resultados, con persistencia local.",
+      "lane": "sdd",
+      "status": "pending",
+      "acceptance": [
+        "Permite agregar jugadores manualmente, pegar una lista de texto para importarlos y editar nombre o nivel (1-5) de cada uno antes de sortear",
+        "Permite elegir cantidad de equipos (>= 2), ejecutar el sorteo, ver los equipos con su nivel total/promedio y re-sortear manteniendo la lista",
+        "Permite copiar el resultado formateado al portapapeles para compartir por WhatsApp y guarda la lista en localStorage",
+        "Recorrido completo verificado en navegador Chrome (móvil viewport) sin errores de consola"
+      ]
+    },
+    {
+      "id": "006",
+      "name": "local_image_ocr",
+      "title": "Extracción local de nombres desde imagen con Tesseract.js",
+      "description": "Permitir subir o tomar una foto de una lista y extraer los nombres 100% en el navegador usando Tesseract.js (Web Worker), pasando por una vista de revisión editable antes de importar.",
+      "lane": "sdd",
+      "status": "pending",
+      "acceptance": [
+        "Permite seleccionar una imagen o tomar foto desde la UI y muestra progreso real del OCR local en español",
+        "Procesa el texto reconocido con el parser de listas y presenta una vista previa editable para corregir nombres antes de agregarlos",
+        "Maneja errores explícitos (archivo no imagen, imagen sin texto legible) sin bloquear la app",
+        "Recorrido de importación desde imagen de prueba verificado en navegador Chrome"
+      ]
+    },
+    {
+      "id": "007",
+      "name": "offline_pwa_and_deploy",
+      "title": "Configuración PWA offline para iOS/Android y deploy en Cloudflare Pages",
+      "description": "Configurar manifest web, iconos, meta tags de iOS standalone, Service Worker offline-first y guía/configuración de despliegue para Cloudflare Pages.",
+      "lane": "fast",
+      "status": "pending",
+      "acceptance": [
+        "El build genera manifest.webmanifest válido, iconos y Service Worker que cachea la app para funcionar offline",
+        "Incluye meta tags apple-mobile-web-app-capable y viewport adecuados para iOS Safari",
+        "Documenta el despliegue estático en Cloudflare Pages (directorio app/dist) y pasa ./init.sh en verde"
       ]
     }
   ]
