@@ -39,7 +39,7 @@
       "title": "Inicializar proyecto React + TypeScript + Vite y verificación",
       "description": "Crear la base de la aplicación en app/ con React, TypeScript, Vite y Vitest, y configurar scripts/verify.sh para ejecutar tests y build.",
       "lane": "fast",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "Existe app/package.json con React, TypeScript, Vite y Vitest configurados",
         "Existe scripts/verify.sh ejecutable que corre los tests unitarios y el build de producción de app/",
@@ -114,6 +114,20 @@
         "El build genera manifest.webmanifest válido, iconos y Service Worker que cachea la app para funcionar offline",
         "Incluye meta tags apple-mobile-web-app-capable y viewport adecuados para iOS Safari",
         "Documenta el despliegue estático en Cloudflare Pages (directorio app/dist) y pasa ./init.sh en verde"
+      ]
+    },
+    {
+      "id": "008",
+      "name": "multi_option_image_export",
+      "title": "Múltiples opciones de sorteo y exportación en imagen (PNG/JPG) y compartir",
+      "description": "Permitir generar 1 o varias opciones de sorteo equilibrado y exportarlas mediante HTML5 Canvas con estilo visual de tarjetas contrastadas, en una imagen combinada o imágenes individuales (PNG/JPG), con botón de compartir.",
+      "lane": "sdd",
+      "status": "pending",
+      "acceptance": [
+        "Permite elegir cuántas opciones generar (1 o más) y las muestra con el estilo de tarjetas contrastadas por equipo",
+        "Permite descargar en PNG o JPG ya sea una imagen única con todas las opciones o imágenes independientes por opción",
+        "Incluye botón de compartir usando Web Share API (con respaldo de descarga si el navegador no soporta compartir archivos)",
+        "Pruebas unitarias de generación/formato y recorrido E2E verificando exportación sin errores de consola"
       ]
     }
   ]

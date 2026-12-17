@@ -22,7 +22,7 @@ Organizadores y jugadores de deportes o juegos casuales en Latinoamérica (fútb
 - Directorio de código: `app/` (`app/src/` para código fuente de la aplicación, separado de los scripts del arnés).
 - Directorio de tests: `app/src/**/__tests__/` o archivos `*.test.ts(x)` ejecutados con Vitest.
 - Comando de verificación: `./init.sh` (delegará en `scripts/verify.sh` una vez que exista `app/`).
-- Interfaz: hay (aplicación web móvil-first / PWA). Herramienta del recorrido de usuario: navegador Chrome vía subagente `browser` (Chrome DevTools) sobre el servidor local de Vite/preview.
+- Interfaz: hay (aplicación web móvil-first / PWA). Herramienta del recorrido de usuario: Playwright (Chromium headless con viewport móvil en `app/e2e/`).
 
 ## Qué significa hacer un buen trabajo
 
