@@ -127,6 +127,72 @@ body {
   font-family: inherit;
 }
 
+.numbered-textarea-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.numbered-textarea-wrap {
+  display: flex;
+  align-items: stretch;
+  background: #0b0d12;
+  border: 1px solid #30384a;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.numbered-textarea-wrap:focus-within {
+  border-color: #60a5fa;
+}
+
+.numbered-textarea-gutter {
+  flex-shrink: 0;
+  min-width: 2.25rem;
+  padding: 0.6rem 0.5rem 0.6rem 0.45rem;
+  background: #0e1118;
+  border-right: 1px solid #1e2533;
+  color: #64748b;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.numbered-textarea-line-num {
+  height: 1.45em;
+}
+
+.numbered-textarea-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #f8fafc;
+  border: none;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.numbered-textarea-input.has-content {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.numbered-textarea-count {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  text-align: right;
+}
+
 .paste-actions {
   display: flex;
   flex-direction: column;

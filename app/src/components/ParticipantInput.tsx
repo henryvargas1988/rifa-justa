@@ -20,6 +20,7 @@ import {
   type OcrProgress,
   type OcrProvider,
 } from '../services/ocr';
+import { NumberedTextarea } from './NumberedTextarea';
 
 export interface DraftPlayer {
   name: string;
@@ -298,13 +299,12 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
 
       {mode === 'paste' && (
         <div className="paste-form">
-          <textarea
-            className="paste-textarea"
+          <NumberedTextarea
             rows={5}
             placeholder="Pega la lista de WhatsApp, nombres por línea o separados por coma..."
-            aria-label="Texto de lista de participantes"
+            ariaLabel="Texto de lista de participantes"
             value={pasteText}
-            onChange={(e) => setPasteText(e.target.value)}
+            onChange={setPasteText}
             onPaste={handlePasteTextarea}
           />
           <div className="paste-actions">
@@ -432,13 +432,12 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                       : 'OCR local (Tesseract)'}
                 </p>
               )}
-              <textarea
+              <NumberedTextarea
                 id="ocr-preview-textarea"
-                className="paste-textarea"
                 rows={5}
-                aria-label="Vista previa editable de nombres reconocidos"
+                ariaLabel="Vista previa editable de nombres reconocidos"
                 value={ocrPreviewText}
-                onChange={(e) => setOcrPreviewText(e.target.value)}
+                onChange={setOcrPreviewText}
               />
               <div className="paste-buttons">
                 <button
