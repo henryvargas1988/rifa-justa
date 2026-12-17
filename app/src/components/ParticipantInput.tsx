@@ -376,27 +376,29 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                 onChange={handleImageSelected}
               />
             </label>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={ocrBusy}
-              onClick={handlePasteButtonClick}
-            >
-              Pegar imagen
-            </button>
-            <div
-              contentEditable={!ocrBusy}
-              suppressContentEditableWarning
-              inputMode="none"
-              role="textbox"
-              aria-label="Mantén presionado aquí para pegar imagen en iPhone"
-              data-placeholder="iPhone: mantén presionado aquí → Pegar"
-              className="paste-image-zone"
-              onPaste={handlePasteZone}
-            />
+            <div className="photo-paste-row">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={ocrBusy}
+                onClick={handlePasteButtonClick}
+              >
+                Pegar imagen
+              </button>
+              <div
+                contentEditable={!ocrBusy}
+                suppressContentEditableWarning
+                inputMode="none"
+                role="textbox"
+                aria-label="Mantén presionado aquí para pegar imagen en iPhone"
+                data-placeholder="iPhone: mantén → Pegar"
+                className="paste-image-zone"
+                onPaste={handlePasteZone}
+              />
+            </div>
           </div>
           <p className="ocr-hint">
-            En Mac/PC usa Cmd+V / Ctrl+V; en iPhone mantén presionado el recuadro y toca Pegar.
+            Tip: también puedes usar Cmd+V / Ctrl+V directo en esta pantalla.
           </p>
           <label className="inline-checkbox">
             <input

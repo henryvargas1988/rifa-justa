@@ -30,10 +30,10 @@ export function ParticipantList({
         <h2>Participantes ({players.length})</h2>
         {players.length > 0 && (
           <div className="panel-header-actions">
-            <button type="button" className="btn btn-ghost" onClick={onShortenNames}>
+            <button type="button" className="btn btn-ghost btn-ghost-pill" onClick={onShortenNames}>
               Solo 1er nombre
             </button>
-            <button type="button" className="btn btn-ghost" onClick={onClearAll}>
+            <button type="button" className="btn btn-ghost btn-ghost-danger" onClick={onClearAll}>
               Limpiar lista
             </button>
           </div>
@@ -46,8 +46,11 @@ export function ParticipantList({
         </p>
       ) : (
         <ul className="player-list">
-          {players.map((player) => (
+          {players.map((player, index) => (
             <li key={player.id} className="player-row">
+              <span className="player-row-num" aria-hidden="true">
+                {index + 1}
+              </span>
               <input
                 type="text"
                 className="player-name-input"
@@ -56,7 +59,7 @@ export function ParticipantList({
                 onChange={(e) => onUpdatePlayer(player.id, { name: e.target.value })}
               />
               <select
-                className="level-select compact"
+                className={`level-select compact level-${player.level}`}
                 aria-label={`Nivel de ${player.name}`}
                 value={player.level}
                 onChange={(e) => onUpdatePlayer(player.id, { level: Number(e.target.value) })}

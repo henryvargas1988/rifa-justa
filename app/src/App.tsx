@@ -141,21 +141,25 @@ export default function App() {
         <p className="app-subtitle">Sorteo equilibrado de equipos</p>
       </header>
 
-      <ParticipantInput roster={roster} onAddPlayers={handleAddPlayers} />
+      <div className="app-workspace">
+        <div className="app-column-main">
+          <ParticipantInput roster={roster} onAddPlayers={handleAddPlayers} />
 
-      <ParticipantList
-        players={players}
-        roster={roster}
-        onUpdatePlayer={handleUpdatePlayer}
-        onRemovePlayer={handleRemovePlayer}
-        onShortenNames={handleShortenNames}
-        onClearAll={handleClearAll}
-        onAddFromRoster={handleAddFromRoster}
-        onRemoveFromRoster={handleRemoveFromRoster}
-        onClearRoster={handleClearRoster}
-      />
+          <ParticipantList
+            players={players}
+            roster={roster}
+            onUpdatePlayer={handleUpdatePlayer}
+            onRemovePlayer={handleRemovePlayer}
+            onShortenNames={handleShortenNames}
+            onClearAll={handleClearAll}
+            onAddFromRoster={handleAddFromRoster}
+            onRemoveFromRoster={handleRemoveFromRoster}
+            onClearRoster={handleClearRoster}
+          />
+        </div>
 
-      <section className="panel draw-controls" aria-label="Configuración del sorteo">
+        <div className="app-column-side">
+          <section className="panel draw-controls" aria-label="Configuración del sorteo">
         <div className="team-count-row">
           <span className="team-count-label">Cantidad de equipos</span>
           <div className="stepper">
@@ -219,14 +223,16 @@ export default function App() {
         )}
       </section>
 
-      {drawOptions && (
-        <TeamsResult
-          options={drawOptions}
-          teamColors={teamColors}
-          onChangeTeamColor={handleChangeTeamColor}
-          onResetTeamColors={handleResetTeamColors}
-        />
-      )}
+          {drawOptions && (
+            <TeamsResult
+              options={drawOptions}
+              teamColors={teamColors}
+              onChangeTeamColor={handleChangeTeamColor}
+              onResetTeamColors={handleResetTeamColors}
+            />
+          )}
+        </div>
+      </div>
     </main>
   );
 }
