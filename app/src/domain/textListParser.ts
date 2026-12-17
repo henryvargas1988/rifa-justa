@@ -1,0 +1,122 @@
+export interface ParsedPlayer {
+  name: string;
+  level: number;
+}
+
+export interface ParseOptions {
+  defaultLevel?: number;
+}
+
+export type ParseOutcome =
+  | {
+      ok: true;
+      players: ParsedPlayer[];
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+const LEADING_DECORATION_RE =
+  /^[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥\uFE0F]+/u;
+const LEADING_NUMBERING_RE = /^\d{1,3}(?:\s*[.):\-–—]\s*|\s+(?=\p{L}))/u;
+const TRAILING_LEVEL_PATTERNS: RegExp[] = [
+  /\s*\(([1-5])\)\s*$/,
+  /\s*\[([1-5])\]\s*$/,
+  /\s*[:\-–—]\s*([1-5])\s*$/,
+  /\s+([1-5])\s*$/,
+];
+
+function cleanLeadingPrefixes(raw: string): string {
+  let current = raw.trim();
+  let previous = '';
+  while (current !== previous) {
+    previous = current;
+    current = current
+      .replace(LEADING_DECORATION_RE, '')
+      .replace(LEADING_NUMBERING_RE, '')
+      .replace(LEADING_DECORATION_RE, '')
+      .trim();
+  }
+  return current;
+}
+
+function extractNameAndLevel(
+  token: string,
+  defaultLevel: number,
+): ParsedPlayer | null {
+  let text = cleanLeadingPrefixes(token);
+  if (!text) return null;
+
+  let level = defaultLevel;
+  for (const pattern of TRAILING_LEVEL_PATTERNS) {
+    const match = text.match(pattern);
+    if (match) {
+      level = Number(match[1]);
+      text = text.slice(0, match.index).trim();
+      break;
+    }
+  }
+
+  // Limpiar puntuación residual al final (ej. comas o guiones sueltos).
+  text = text.replace(/[\s\-–—:,;]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+
+  // Debe contener al menos una letra para considerarse un nombre válido.
+  if (!text || !/\p{L}/u.test(text)) {
+    return null;
+  }
+
+  return { name: text, level };
+}
+
+/**
+ * Extrae participantes (nombre limpio y nivel 1..5) desde texto libre,
+ * listas de WhatsApp, numeraciones, viñetas o elementos separados por comas.
+ */
+export function parseParticipantsText(
+  input: string,
+  options: ParseOptions = {},
+): ParseOutcome {
+  const defaultLevel = options.defaultLevel ?? 3;
+  if (!Number.isInteger(defaultLevel) || defaultLevel < 1 || defaultLevel > 5) {
+    return {
+      ok: false,
+      error: 'El nivel por defecto debe ser un número entero entre 1 y 5.',
+    };
+  }
+
+  if (typeof input !== 'string' || !input.trim()) {
+    return {
+      ok: false,
+      error: 'No se encontraron participantes válidos en el texto.',
+    };
+  }
+
+  const players: ParsedPlayer[] = [];
+  const lines = input.split(/\r?\n/);
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Ignorar encabezados tipo "Confirmados:" o "Lista jueves:" sin datos posteriores.
+    if (line.endsWith(':')) continue;
+
+    const segments = line.split(/[,;]+/);
+    for (const segment of segments) {
+      const parsed = extractNameAndLevel(segment, defaultLevel);
+      if (parsed) {
+        players.push(parsed);
+      }
+    }
+  }
+
+  if (players.length === 0) {
+    return {
+      ok: false,
+      error: 'No se encontraron participantes válidos en el texto.',
+    };
+  }
+
+  return { ok: true, players };
+}

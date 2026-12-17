@@ -67,7 +67,7 @@
       "title": "Parser flexible de texto y listas pegadas",
       "description": "Implementar en app/src/domain/ un parser determinístico capaz de extraer nombres (y niveles opcionales) desde texto libre, listas de WhatsApp, numeraciones, viñetas o comas.",
       "lane": "sdd",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "Extrae nombres limpios desde listas numeradas (1. Juan, 2- Pedro), viñetas, saltos de línea y listas separadas por comas",
         "Detecta nivel opcional (1..5) cuando viene junto al nombre (ej. 'Juan 4' o 'Juan (4)') y asigna nivel por defecto configurable cuando no viene",

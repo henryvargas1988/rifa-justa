@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { parseParticipantsText } from './textListParser';
+
+describe('parseParticipantsText - validaciones y errores', () => {
+  it('rechaza defaultLevel fuera de 1..5 o no entero', () => {
+    const low = parseParticipantsText('Adrian, Walter', { defaultLevel: 0 });
+    expect(low.ok).toBe(false);
+
+    const high = parseParticipantsText('Adrian, Walter', { defaultLevel: 6 });
+    expect(high.ok).toBe(false);
+
+    const decimal = parseParticipantsText('Adrian, Walter', { defaultLevel: 2.5 });
+    expect(decimal.ok).toBe(false);
+  });
+
+  it('reporta error explícito cuando el texto está vacío o solo tiene ruido', () => {
+    expect(parseParticipantsText('').ok).toBe(false);
+    expect(parseParticipantsText('   \n  \n  ').ok).toBe(false);
+    expect(parseParticipantsText('Confirmados:\n---\n⚽🔥\n123').ok).toBe(false);
+  });
+});
+
+describe('parseParticipantsText - formatos de lista', () => {
+  it('extrae nombres separados por saltos de línea, comas y punto y coma', () => {
+    const res = parseParticipantsText('Adrian, Mino; Jose Daniel\nVictor\r\nFer');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players).toEqual([
+      { name: 'Adrian', level: 3 },
+      { name: 'Mino', level: 3 },
+      { name: 'Jose Daniel', level: 3 },
+      { name: 'Victor', level: 3 },
+      { name: 'Fer', level: 3 },
+    ]);
+  });
+
+  it('limpia numeraciones, viñetas y emojis iniciales', () => {
+    const input = `
+      1. Adrian
+      2) Mino
+      3 - Jose Daniel
+      4- Victor
+      - Fer
+      * Daniel
+      • Walter
+      ✅ Betho
+      ⚽ Gabo
+    `;
+    const res = parseParticipantsText(input, { defaultLevel: 4 });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players.map((p) => p.name)).toEqual([
+      'Adrian',
+      'Mino',
+      'Jose Daniel',
+      'Victor',
+      'Fer',
+      'Daniel',
+      'Walter',
+      'Betho',
+      'Gabo',
+    ]);
+    expect(res.players.every((p) => p.level === 4)).toBe(true);
+  });
+
+  it('detecta niveles opcionales (1..5) en distintos formatos', () => {
+    const input = `
+      1. Adrian 5
+      2. Mino (4)
+      3. Jose Daniel [3]
+      4. Victor - 2
+      5. Fer: 1
+      6. Daniel
+    `;
+    const res = parseParticipantsText(input);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players).toEqual([
+      { name: 'Adrian', level: 5 },
+      { name: 'Mino', level: 4 },
+      { name: 'Jose Daniel', level: 3 },
+      { name: 'Victor', level: 2 },
+      { name: 'Fer', level: 1 },
+      { name: 'Daniel', level: 3 },
+    ]);
+  });
+
+  it('ignora encabezados comunes terminados en dos puntos y líneas vacías', () => {
+    const input = `
+      Confirmados jueves:
+
+      1. Mario (4)
+      2. Jonathan (5)
+
+      Suplentes:
+      - Jabón 3
+    `;
+    const res = parseParticipantsText(input);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players).toEqual([
+      { name: 'Mario', level: 4 },
+      { name: 'Jonathan', level: 5 },
+      { name: 'Jabón', level: 3 },
+    ]);
+  });
+
+  it('conserva nombres duplicados si vienen explícitos en la lista', () => {
+    const res = parseParticipantsText('Carlos 4\nCarlos 2');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.players).toEqual([
+      { name: 'Carlos', level: 4 },
+      { name: 'Carlos', level: 2 },
+    ]);
+  });
+});

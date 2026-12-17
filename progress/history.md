@@ -13,3 +13,7 @@ al cerrar la sesión; no reescribas entradas viejas.
 - 2026-12-17 19:37 UTC — spec aprobada por humano, feature 003 -> in_progress
 
 - 2026-12-17 19:38 UTC — feature 003 cerrada (sdd)
+
+- 2026-12-17 19:40 UTC — spec aprobada por humano, feature 004 -> in_progress
+
+- 2026-12-17 19:40 UTC — feature 004 cerrada (sdd)
