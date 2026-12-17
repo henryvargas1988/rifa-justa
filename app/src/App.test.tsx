@@ -137,9 +137,13 @@ describe('App - flujo principal de participantes y sorteo', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
 
-    expect(screen.getByLabelText('Nivel de Gabo')).toHaveValue('5');
-    expect(screen.getByLabelText('Nivel de Walter')).toHaveValue('4');
-    expect(screen.getByLabelText('Nivel de Nuevo')).toHaveValue('3');
+    expect(screen.getByRole('button', { name: 'Nivel 5 para Gabo', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nivel 4 para Walter', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nivel 3 para Nuevo', pressed: true })).toBeInTheDocument();
+
+    // Cambio de nivel en 1 toque
+    fireEvent.click(screen.getByRole('button', { name: 'Nivel 5 para Nuevo' }));
+    expect(screen.getByRole('button', { name: 'Nivel 5 para Nuevo', pressed: true })).toBeInTheDocument();
   });
 
   it('importa participantes desde foto con vista previa editable y valida archivos no imagen', async () => {

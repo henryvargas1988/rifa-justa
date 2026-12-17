@@ -40,7 +40,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
   const [level, setLevel] = useState(3);
   const [pasteText, setPasteText] = useState('');
   const [defaultLevel, setDefaultLevel] = useState(3);
-  const [firstNameOnly, setFirstNameOnly] = useState(true);
+  const firstNameOnly = true;
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
@@ -323,14 +323,6 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                 ))}
               </select>
             </label>
-            <label className="inline-checkbox">
-              <input
-                type="checkbox"
-                checked={firstNameOnly}
-                onChange={(e) => setFirstNameOnly(e.target.checked)}
-              />
-              <span>Solo primer nombre</span>
-            </label>
             <div className="paste-buttons">
               <button
                 type="button"
@@ -400,14 +392,6 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
           <p className="ocr-hint">
             Tip: también puedes usar Cmd+V / Ctrl+V directo en esta pantalla.
           </p>
-          <label className="inline-checkbox">
-            <input
-              type="checkbox"
-              checked={firstNameOnly}
-              onChange={(e) => setFirstNameOnly(e.target.checked)}
-            />
-            <span>Solo primer nombre</span>
-          </label>
 
           {ocrBusy && ocrProgress && (
             <div className="ocr-progress" role="status" aria-live="polite">

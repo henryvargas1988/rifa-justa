@@ -48,36 +48,44 @@ export function ParticipantList({
         <ul className="player-list">
           {players.map((player, index) => (
             <li key={player.id} className="player-row">
-              <span className="player-row-num" aria-hidden="true">
-                {index + 1}
-              </span>
-              <input
-                type="text"
-                className="player-name-input"
-                aria-label={`Nombre de ${player.name}`}
-                value={player.name}
-                onChange={(e) => onUpdatePlayer(player.id, { name: e.target.value })}
-              />
-              <select
-                className={`level-select compact level-${player.level}`}
+              <div className="player-row-main">
+                <span className="player-row-num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <input
+                  type="text"
+                  className="player-name-input"
+                  aria-label={`Nombre de ${player.name}`}
+                  value={player.name}
+                  onChange={(e) => onUpdatePlayer(player.id, { name: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn-icon"
+                  aria-label={`Eliminar a ${player.name}`}
+                  onClick={() => onRemovePlayer(player.id)}
+                >
+                  ✕
+                </button>
+              </div>
+              <div
+                className="player-level-pills"
+                role="group"
                 aria-label={`Nivel de ${player.name}`}
-                value={player.level}
-                onChange={(e) => onUpdatePlayer(player.id, { level: Number(e.target.value) })}
               >
                 {[1, 2, 3, 4, 5].map((lvl) => (
-                  <option key={lvl} value={lvl}>
+                  <button
+                    key={lvl}
+                    type="button"
+                    className={`level-pill level-${lvl} ${player.level === lvl ? 'is-active' : ''}`}
+                    aria-label={`Nivel ${lvl} para ${player.name}`}
+                    aria-pressed={player.level === lvl}
+                    onClick={() => onUpdatePlayer(player.id, { level: lvl })}
+                  >
                     N{lvl}
-                  </option>
+                  </button>
                 ))}
-              </select>
-              <button
-                type="button"
-                className="btn-icon"
-                aria-label={`Eliminar a ${player.name}`}
-                onClick={() => onRemovePlayer(player.id)}
-              >
-                ✕
-              </button>
+              </div>
             </li>
           ))}
         </ul>

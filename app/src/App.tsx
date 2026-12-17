@@ -160,6 +160,7 @@ export default function App() {
 
         <div className="app-column-side">
           <section className="panel draw-controls" aria-label="Configuración del sorteo">
+        <div className="draw-steppers">
         <div className="team-count-row">
           <span className="team-count-label">Cantidad de equipos</span>
           <div className="stepper">
@@ -210,6 +211,7 @@ export default function App() {
               +
             </button>
           </div>
+        </div>
         </div>
 
         <button type="button" className="btn btn-primary btn-draw" onClick={handleDraw}>
