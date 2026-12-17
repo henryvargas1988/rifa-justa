@@ -195,6 +195,34 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     }
   }
 
+  function handlePasteZone(event: ClipboardEvent<HTMLDivElement>) {
+    if (ocrBusy) return;
+    const imageFile = extractImageFromDataTransfer(event.clipboardData);
+    if (imageFile) {
+      event.preventDefault();
+      event.currentTarget.textContent = '';
+      void processImageFile(imageFile);
+      return;
+    }
+
+    // Respaldo para iOS WebKit: si el navegador inserta un <img> dentro del contentEditable
+    const target = event.currentTarget;
+    window.setTimeout(async () => {
+      const img = target.querySelector('img');
+      const src = img?.getAttribute('src');
+      target.innerHTML = '';
+      if (!src) return;
+      try {
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const type = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/png';
+        await processImageFile(new File([blob], 'portapapeles.png', { type }));
+      } catch {
+        setError('No se pudo leer la imagen pegada. Intenta elegirla desde la galería.');
+      }
+    }, 50);
+  }
+
   function handleDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setIsDragging(false);
@@ -353,9 +381,19 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
             >
               Pegar imagen
             </button>
+            <div
+              contentEditable={!ocrBusy}
+              suppressContentEditableWarning
+              inputMode="none"
+              role="textbox"
+              aria-label="Mantén presionado aquí para pegar imagen en iPhone"
+              data-placeholder="iPhone: mantén presionado aquí → Pegar"
+              className="paste-image-zone"
+              onPaste={handlePasteZone}
+            />
           </div>
           <p className="ocr-hint">
-            También puedes pegar directo con Cmd+V / Ctrl+V. Procesamiento 100% local.
+            En Mac/PC usa Cmd+V / Ctrl+V; en iPhone mantén presionado el recuadro y toca Pegar.
           </p>
           <label className="inline-checkbox">
             <input
