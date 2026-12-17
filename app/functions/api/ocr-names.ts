@@ -57,12 +57,17 @@ export function parseVisionResponseText(raw: string): string | null {
   return cleaned;
 }
 
+export interface ProviderResult {
+  text: string | null;
+  reason?: string;
+}
+
 export async function runGeminiVision(
   imageBase64: string,
   mimeType: string,
   apiKey: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<string | null> {
+): Promise<ProviderResult> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetchImpl(endpoint, {
     method: 'POST',
@@ -83,21 +88,40 @@ export async function runGeminiVision(
     }),
   });
 
-  if (!res.ok) return null;
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => '');
+    return { text: null, reason: `HTTP ${res.status}: ${errBody.slice(0, 180)}` };
+  }
   const payload = (await res.json()) as {
     candidates?: Array<{
       content?: { parts?: Array<{ text?: string }> };
     }>;
   };
   const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  return parseVisionResponseText(rawText);
+  const parsed = parseVisionResponseText(rawText);
+  return parsed ? { text: parsed } : { text: null, reason: 'Respuesta vacía de Gemini' };
+}
+
+function extractWorkersAiText(rawResult: unknown): string {
+  if (typeof rawResult === 'string') return rawResult;
+  if (!rawResult || typeof rawResult !== 'object') return '';
+
+  const obj = rawResult as {
+    response?: unknown;
+    choices?: Array<{ message?: { content?: unknown } }>;
+  };
+
+  if (typeof obj.response === 'string') return obj.response;
+  const choiceContent = obj.choices?.[0]?.message?.content;
+  if (typeof choiceContent === 'string') return choiceContent;
+  return '';
 }
 
 export async function runWorkersAiVision(
   imageBase64: string,
   mimeType: string,
   ai: WorkersAiBinding,
-): Promise<string | null> {
+): Promise<ProviderResult> {
   const model = '@cf/meta/llama-3.2-11b-vision-instruct';
   const input = {
     messages: [
@@ -126,18 +150,15 @@ export async function runWorkersAiVision(
       await ai.run(model, { prompt: 'agree' });
       rawResult = await invoke();
     } else {
-      return null;
+      return { text: null, reason: msg.slice(0, 180) };
     }
   }
 
-  const responseText =
-    typeof rawResult === 'string'
-      ? rawResult
-      : typeof (rawResult as { response?: unknown })?.response === 'string'
-        ? (rawResult as { response: string }).response
-        : '';
-
-  return parseVisionResponseText(responseText);
+  const responseText = extractWorkersAiText(rawResult);
+  const parsed = parseVisionResponseText(responseText);
+  return parsed
+    ? { text: parsed }
+    : { text: null, reason: `Sin texto útil (${JSON.stringify(rawResult).slice(0, 140)})` };
 }
 
 export async function handleOcrNamesRequest(
@@ -165,37 +186,45 @@ export async function handleOcrNamesRequest(
     );
   }
 
+  const reasons: Record<string, string> = {};
+
   // Nivel 1: Gemini 2.5 Flash
   if (env.GEMINI_API_KEY) {
     try {
-      const geminiText = await runGeminiVision(
+      const gemini = await runGeminiVision(
         imageBase64,
         mimeType,
         env.GEMINI_API_KEY,
         fetchImpl,
       );
-      if (geminiText) {
-        return Response.json({ ok: true, provider: 'gemini', text: geminiText });
+      if (gemini.text) {
+        return Response.json({ ok: true, provider: 'gemini', text: gemini.text });
       }
-    } catch {
-      // Continúa al Nivel 2
+      reasons.gemini = gemini.reason ?? 'Sin resultado';
+    } catch (err) {
+      reasons.gemini = err instanceof Error ? err.message : String(err);
     }
+  } else {
+    reasons.gemini = 'GEMINI_API_KEY no configurada';
   }
 
   // Nivel 2: Cloudflare Workers AI
   if (env.AI) {
     try {
-      const cfText = await runWorkersAiVision(imageBase64, mimeType, env.AI);
-      if (cfText) {
-        return Response.json({ ok: true, provider: 'workers-ai', text: cfText });
+      const cf = await runWorkersAiVision(imageBase64, mimeType, env.AI);
+      if (cf.text) {
+        return Response.json({ ok: true, provider: 'workers-ai', text: cf.text });
       }
-    } catch {
-      // Continúa al Nivel 3 en cliente
+      reasons.workersAi = cf.reason ?? 'Sin resultado';
+    } catch (err) {
+      reasons.workersAi = err instanceof Error ? err.message : String(err);
     }
+  } else {
+    reasons.workersAi = 'Binding AI no configurado';
   }
 
   return Response.json(
-    { ok: false, fallback: true, error: 'OCR en nube no disponible.' },
+    { ok: false, fallback: true, error: 'OCR en nube no disponible.', reasons },
     { status: 503 },
   );
 }
