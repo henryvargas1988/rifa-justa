@@ -36,6 +36,7 @@ export function ParticipantList({
   const [quickLevel, setQuickLevel] = useState(3);
   const [quickError, setQuickError] = useState<string | null>(null);
   const [showAllHabituales, setShowAllHabituales] = useState(false);
+  const [copiedList, setCopiedList] = useState(false);
 
   const activeKeys = new Set(players.map((p) => normalizePlayerKey(p.name)));
   const availableRoster = roster.filter(
@@ -70,6 +71,19 @@ export function ParticipantList({
     setQuickName('');
   }
 
+  async function handleCopyNumberedList() {
+    const text = players
+      .map((player, index) => `${index + 1}. ${player.name.trim()}`)
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedList(true);
+      window.setTimeout(() => setCopiedList(false), 2000);
+    } catch {
+      setQuickError('No se pudo copiar al portapapeles en este navegador.');
+    }
+  }
+
   return (
     <section className="panel" aria-label="Lista de participantes">
       <div className="panel-header">
@@ -85,6 +99,13 @@ export function ParticipantList({
                 Acortar a 1er nombre
               </button>
             )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-ghost-pill"
+              onClick={() => void handleCopyNumberedList()}
+            >
+              {copiedList ? 'Copiado' : 'Copiar lista'}
+            </button>
             <button type="button" className="btn btn-ghost btn-ghost-danger" onClick={onClearAll}>
               Limpiar lista
             </button>

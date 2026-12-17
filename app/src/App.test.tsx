@@ -286,4 +286,25 @@ describe('App - flujo principal de participantes y sorteo', () => {
     expect(screen.getByRole('button', { name: 'Mostrar menos' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reutilizar a Invitado' })).toBeInTheDocument();
   });
+
+  it('copia la lista numerada de participantes sin niveles al portapapeles', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Pegar lista' }));
+    fireEvent.change(screen.getByLabelText('Texto de lista de participantes'), {
+      target: { value: 'Sebas 3\nWalter 5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar lista' }));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('1. Sebas\n2. Walter');
+    });
+    expect(screen.getByRole('button', { name: 'Copiado' })).toBeInTheDocument();
+  });
 });
