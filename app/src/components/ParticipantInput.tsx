@@ -7,7 +7,7 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react';
-import { mergeAndSortOcrEntries, type OcrTimedEntry } from '../domain/ocrEntries';
+import { mergeAndSortOcrBatches, type OcrTimedEntry } from '../domain/ocrEntries';
 import {
   applyRosterLevels,
   matchRosterLevel,
@@ -49,8 +49,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
-  const [ocrEntries, setOcrEntries] = useState<OcrTimedEntry[]>([]);
-  const [ocrImageCount, setOcrImageCount] = useState(0);
+  const [ocrBatches, setOcrBatches] = useState<OcrTimedEntry[][]>([]);
   const [ocrProvider, setOcrProvider] = useState<OcrProvider | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -128,8 +127,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     }
     if (fromOcr) {
       setOcrPreviewText(null);
-      setOcrEntries([]);
-      setOcrImageCount(0);
+      setOcrBatches([]);
       setOcrProgress(null);
     } else {
       setPasteText('');
@@ -143,8 +141,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
       setInfoMessage(null);
       if (!appendToCurrent) {
         setOcrPreviewText(null);
-        setOcrEntries([]);
-        setOcrImageCount(0);
+        setOcrBatches([]);
       }
       setOcrBusy(true);
       setOcrProgress({
@@ -155,8 +152,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
         progress: 0,
       });
 
-      let accumulatedEntries: OcrTimedEntry[] = appendToCurrent ? [...ocrEntries] : [];
-      let processedCount = appendToCurrent ? ocrImageCount : 0;
+      const accumulatedBatches: OcrTimedEntry[][] = appendToCurrent ? [...ocrBatches] : [];
       let lastProvider: OcrProvider | null = ocrProvider;
 
       for (let i = 0; i < files.length; i++) {
@@ -195,21 +191,22 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
         }
 
         if (incomingEntries.length > 0) {
-          accumulatedEntries = mergeAndSortOcrEntries(accumulatedEntries, incomingEntries);
-          processedCount += 1;
+          accumulatedBatches.push(incomingEntries);
         }
       }
 
+      const mergedEntries = mergeAndSortOcrBatches(accumulatedBatches);
+
       setOcrBusy(false);
 
-      if (accumulatedEntries.length === 0) {
+      if (mergedEntries.length === 0) {
         setOcrProgress(null);
         setError('No se reconocieron nombres válidos en la imagen. Prueba con una foto más clara.');
         return;
       }
 
       const parsedMerged = parseParticipantsDetailed(
-        accumulatedEntries.map((e) => e.name).join('\n'),
+        mergedEntries.map((e) => e.name).join('\n'),
         { defaultLevel },
       );
 
@@ -232,12 +229,11 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
         .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
         .join('\n');
 
-      setOcrEntries(accumulatedEntries);
-      setOcrImageCount(processedCount);
+      setOcrBatches(accumulatedBatches);
       setOcrProvider(lastProvider);
       setOcrPreviewText(formattedPreview);
     },
-    [defaultLevel, firstNameOnly, ocrEntries, ocrImageCount, ocrProvider, roster],
+    [defaultLevel, firstNameOnly, ocrBatches, ocrProvider, roster],
   );
 
   useEffect(() => {
@@ -513,8 +509,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                     className="btn btn-ghost btn-ghost-danger"
                     onClick={() => {
                       setOcrPreviewText(null);
-                      setOcrEntries([]);
-                      setOcrImageCount(0);
+                      setOcrBatches([]);
                       setOcrProgress(null);
                     }}
                   >
@@ -522,7 +517,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                   </button>
                 </div>
               </div>
-              {(ocrProvider || ocrImageCount > 0) && (
+              {(ocrProvider || ocrBatches.length > 0) && (
                 <p className="ocr-hint">
                   {ocrProvider && (
                     <>
@@ -534,7 +529,8 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
                           : 'OCR local (Tesseract)'}
                     </>
                   )}
-                  {ocrImageCount > 1 && ` · ${ocrImageCount} imágenes combinadas (ordenadas por hora)`}
+                  {ocrBatches.length > 1 &&
+                    ` · ${ocrBatches.length} imágenes combinadas (ordenadas por hora)`}
                 </p>
               )}
               <NumberedTextarea

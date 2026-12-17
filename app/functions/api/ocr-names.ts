@@ -57,7 +57,9 @@ export function sortOcrEntriesByTime(entries: readonly OcrDetectedEntry[]): OcrD
     }))
     .sort((a, b) => {
       if (a.time !== null && b.time !== null) {
-        return a.time !== b.time ? a.time - b.time : a.index - b.index;
+        // WhatsApp ordena de más reciente arriba a más antiguo abajo:
+        // ante empate en el mismo minuto, el de más abajo se apuntó primero.
+        return a.time !== b.time ? a.time - b.time : b.index - a.index;
       }
       if (a.time !== null) return -1;
       if (b.time !== null) return 1;

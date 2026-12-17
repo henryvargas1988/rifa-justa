@@ -30,18 +30,46 @@ export function parseSortableTimestamp(timestamp: string | null): number | null 
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function getBatchTimeBounds(batch: readonly OcrTimedEntry[]): { min: number; max: number } {
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const entry of batch) {
+    const t = parseSortableTimestamp(entry.timestamp);
+    if (t !== null) {
+      if (t < min) min = t;
+      if (t > max) max = t;
+    }
+  }
+  return {
+    min,
+    max: max === Number.NEGATIVE_INFINITY ? Number.POSITIVE_INFINITY : max,
+  };
+}
+
 /**
- * Combina entradas de una o varias capturas de pantalla, deduplica solapamientos
- * y ordena cronológicamente del registro más temprano al más reciente.
+ * Combina lotes de una o varias capturas de pantalla (ya ordenadas cronológicamente),
+ * ordena primero la captura más antigua si comparten minuto en el borde,
+ * deduplica solapamientos y ordena del registro más temprano al más reciente.
  */
-export function mergeAndSortOcrEntries(
-  existing: readonly OcrTimedEntry[],
-  incoming: readonly OcrTimedEntry[],
+export function mergeAndSortOcrBatches(
+  batches: readonly (readonly OcrTimedEntry[])[],
 ): OcrTimedEntry[] {
-  const combined = [...existing, ...incoming];
+  const orderedBatches = batches
+    .map((batch, batchIndex) => ({
+      batch,
+      batchIndex,
+      ...getBatchTimeBounds(batch),
+    }))
+    .sort((a, b) => {
+      if (a.min !== b.min) return a.min - b.min;
+      if (a.max !== b.max) return a.max - b.max;
+      return a.batchIndex - b.batchIndex;
+    })
+    .flatMap((item) => item.batch);
+
   const byKey = new Map<string, { entry: OcrTimedEntry; firstIndex: number }>();
 
-  combined.forEach((raw, index) => {
+  orderedBatches.forEach((raw, index) => {
     const cleanName = raw.name.trim();
     if (!cleanName) return;
 
@@ -90,4 +118,11 @@ export function mergeAndSortOcrEntries(
       return a.firstIndex - b.firstIndex;
     })
     .map((item) => item.entry);
+}
+
+export function mergeAndSortOcrEntries(
+  existing: readonly OcrTimedEntry[],
+  incoming: readonly OcrTimedEntry[],
+): OcrTimedEntry[] {
+  return mergeAndSortOcrBatches([existing, incoming]);
 }

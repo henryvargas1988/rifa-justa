@@ -20,13 +20,14 @@ describe('parseVisionResponseText', () => {
     );
   });
 
-  it('ordena objetos por timestamp del más temprano al más reciente', () => {
+  it('ordena objetos por timestamp del más temprano al más reciente y desempata mismo minuto de abajo hacia arriba', () => {
     const raw = JSON.stringify([
       { name: '~Charbel', timestamp: '2026-11-11T20:30' },
       { name: 'Victor', timestamp: '2026-11-11T10:02' },
-      { name: 'You', timestamp: '2026-11-11T09:58' },
+      { name: 'Betho', timestamp: '2026-11-11T09:58' },
+      { name: 'Daniel', timestamp: '2026-11-11T09:58' },
     ]);
-    expect(parseVisionResponseText(raw)).toBe('You\nVictor\n~Charbel');
+    expect(parseVisionResponseText(raw)).toBe('Daniel\nBetho\nVictor\n~Charbel');
   });
 });
 

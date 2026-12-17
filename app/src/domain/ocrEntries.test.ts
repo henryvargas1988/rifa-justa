@@ -1,24 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { mergeAndSortOcrEntries } from './ocrEntries';
+import { mergeAndSortOcrBatches, mergeAndSortOcrEntries } from './ocrEntries';
 
 describe('mergeAndSortOcrEntries', () => {
   it('ordena cronológicamente del registro más temprano al más reciente y conserva empates', () => {
     const batch1 = [
-      { name: 'You', timestamp: '2026-11-11T09:58' },
-      { name: '~Charbel', timestamp: '2026-11-11T20:30' },
-      { name: 'Jonathan', timestamp: '2026-11-11T20:17' },
-      { name: 'Victor', timestamp: '2026-11-11T10:02' },
+      { name: 'Daniel', timestamp: '2026-11-11T09:58' },
       { name: 'Betho', timestamp: '2026-11-11T09:58' },
+      { name: 'Victor', timestamp: '2026-11-11T10:02' },
+      { name: 'Jonathan', timestamp: '2026-11-11T20:17' },
+      { name: '~Charbel', timestamp: '2026-11-11T20:30' },
     ];
 
     const merged = mergeAndSortOcrEntries([], batch1);
     expect(merged.map((e) => e.name)).toEqual([
-      'You',
+      'Daniel',
       'Betho',
       'Victor',
       'Jonathan',
       '~Charbel',
     ]);
+  });
+
+  it('combina 2 imágenes aunque se suban en distinto orden y respeta prioridad en el mismo minuto', () => {
+    // Captura 1 (arriba/reciente): ya ordenada cronológicamente por /api/ocr-names
+    const topScreenshot = [
+      { name: 'Daniel', timestamp: '2026-11-11T09:58' },
+      { name: 'Betho', timestamp: '2026-11-11T09:58' },
+      { name: 'Victor', timestamp: '2026-11-11T10:02' },
+    ];
+    // Captura 2 (abajo/antigua): Carlos se apuntó antes que Daniel en el mismo minuto 9:58
+    const bottomScreenshot = [
+      { name: 'Carlos', timestamp: '2026-11-11T09:58' },
+      { name: 'Daniel', timestamp: '2026-11-11T09:58' },
+    ];
+
+    // Orden normal (arriba luego abajo)
+    expect(
+      mergeAndSortOcrBatches([topScreenshot, bottomScreenshot]).map((e) => e.name),
+    ).toEqual(['Carlos', 'Daniel', 'Betho', 'Victor']);
+
+    // Orden inverso (abajo luego arriba) -> mismo resultado
+    expect(
+      mergeAndSortOcrBatches([bottomScreenshot, topScreenshot]).map((e) => e.name),
+    ).toEqual(['Carlos', 'Daniel', 'Betho', 'Victor']);
   });
 
   it('combina 2 imágenes, deduplica solapamientos y mantiene orden global por hora', () => {
