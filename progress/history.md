@@ -21,3 +21,7 @@ al cerrar la sesión; no reescribas entradas viejas.
 - 2026-12-17 19:44 UTC — spec aprobada por humano, feature 005 -> in_progress
 
 - 2026-12-17 19:46 UTC — feature 005 cerrada (sdd)
+
+- 2026-12-17 19:49 UTC — spec aprobada por humano, feature 006 -> in_progress
+
+- 2026-12-17 19:50 UTC — feature 006 cerrada (sdd)

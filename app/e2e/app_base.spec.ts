@@ -44,3 +44,57 @@ test('flujo completo: pegar lista, editar, sortear, re-sortear y persistir tras 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+test('importación desde foto: valida error y permite editar vista previa antes de importar', async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  await page.addInitScript(() => {
+    (
+      window as unknown as {
+        __RIFA_JUSTA_OCR_ENGINE__?: (
+          file: File,
+          onProgress?: (p: { status: string; progress: number }) => void,
+        ) => Promise<string>;
+      }
+    ).__RIFA_JUSTA_OCR_ENGINE__ = async (_file, onProgress) => {
+      onProgress?.({ status: 'Leyendo nombres de la imagen…', progress: 80 });
+      return '1. Mario\n2. Jabon (4)';
+    };
+  });
+
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Desde foto' }).click();
+
+  const input = page.getByLabel('Seleccionar imagen o tomar foto');
+  await input.setInputFiles({
+    name: 'no-es-imagen.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('hola'),
+  });
+  await expect(page.getByRole('alert')).toContainText(/imagen válido/i);
+
+  // PNG mínimo 1x1 válido
+  const png1x1 = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  await input.setInputFiles({
+    name: 'lista.png',
+    mimeType: 'image/png',
+    buffer: png1x1,
+  });
+
+  const preview = page.getByLabel('Vista previa editable de nombres reconocidos');
+  await expect(preview).toBeVisible();
+  await preview.fill('Mario\nJabón (4)');
+  await page.getByRole('button', { name: 'Confirmar e importar' }).click();
+
+  await expect(page.getByText('Participantes (2)')).toBeVisible();
+  await expect(page.getByLabel('Nombre de Jabón')).toHaveValue('Jabón');
+  expect(consoleErrors).toEqual([]);
+});

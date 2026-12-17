@@ -91,4 +91,39 @@ describe('App - flujo principal de participantes y sorteo', () => {
     expect(writeText.mock.calls[0][0]).toContain('EQUIPO 2');
     expect(screen.getByRole('button', { name: '¡Copiado!' })).toBeInTheDocument();
   });
+
+  it('importa participantes desde foto con vista previa editable y valida archivos no imagen', async () => {
+    (
+      window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown }
+    ).__RIFA_JUSTA_OCR_ENGINE__ = vi.fn(async () => '1. Adr1an\n2. Walter (4)');
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Desde foto' }));
+
+    const fileInput = screen.getByLabelText('Seleccionar imagen o tomar foto');
+
+    // Archivo no imagen -> error explícito
+    const badFile = new File(['texto'], 'notas.txt', { type: 'text/plain' });
+    fireEvent.change(fileInput, { target: { files: [badFile] } });
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/imagen válido/i);
+    });
+
+    // Imagen válida -> vista previa editable -> corregir nombre -> confirmar
+    const imgFile = new File(['png'], 'lista.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [imgFile] } });
+
+    const preview = await screen.findByLabelText('Vista previa editable de nombres reconocidos');
+    expect(preview).toHaveValue('Adr1an\nWalter (4)');
+
+    fireEvent.change(preview, { target: { value: 'Adrian\nWalter (4)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar e importar' }));
+
+    expect(screen.getByText('Participantes (2)')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Adrian')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Walter')).toBeInTheDocument();
+
+    delete (window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown })
+      .__RIFA_JUSTA_OCR_ENGINE__;
+  });
 });

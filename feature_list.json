@@ -95,7 +95,7 @@
       "title": "Extracción local de nombres desde imagen con Tesseract.js",
       "description": "Permitir subir o tomar una foto de una lista y extraer los nombres 100% en el navegador usando Tesseract.js (Web Worker), pasando por una vista de revisión editable antes de importar.",
       "lane": "sdd",
-      "status": "pending",
+      "status": "done",
       "acceptance": [
         "Permite seleccionar una imagen o tomar foto desde la UI y muestra progreso real del OCR local en español",
         "Procesa el texto reconocido con el parser de listas y presenta una vista previa editable para corregir nombres antes de agregarlos",
