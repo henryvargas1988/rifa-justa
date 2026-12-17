@@ -6,7 +6,7 @@ Carril:
 
 ## Plan
 
-- Backlog completado (`001` a `011` en `done`). Listo para desplegar `app/dist` en Cloudflare Pages siguiendo `docs/deploy-cloudflare-pages.md`.
+- Backlog completado (`001` a `012` en `done`). Desplegado en Cloudflare Pages (`https://rifa-justa.pages.dev`).
 
 ## Notas
 

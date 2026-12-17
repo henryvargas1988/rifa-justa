@@ -171,6 +171,19 @@
         "imageExporter.ts aplica los colores personalizados al renderizar PNG/JPG y storage.ts los persiste en localStorage",
         "Pruebas unitarias y E2E en verde mediante ./init.sh"
       ]
+    },
+    {
+      "id": "012",
+      "name": "clipboard_image_paste",
+      "title": "Pegado directo y arrastrar/soltar de imágenes desde el portapapeles",
+      "description": "Permitir pegar imágenes directamente desde el portapapeles (Cmd+V / Ctrl+V, botón Pegar imagen con Clipboard API para iOS Safari y drag-and-drop) sin necesidad de descargar o guardar el archivo.",
+      "lane": "fast",
+      "status": "done",
+      "acceptance": [
+        "ocr.ts expone helpers para extraer imagen desde clipboardData y desde navigator.clipboard.read() con manejo explícito de errores",
+        "ParticipantInput permite pegar imagen con Cmd+V/Ctrl+V (en Desde foto o en Pegar lista), arrastrar/soltar y usar el botón Pegar imagen",
+        "Pruebas unitarias en Vitest y ./init.sh en verde"
+      ]
     }
   ]
 }

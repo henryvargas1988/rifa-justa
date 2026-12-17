@@ -196,4 +196,33 @@ describe('App - flujo principal de participantes y sorteo', () => {
     expect(screen.getByLabelText('Equipo 1 color Negro')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('Equipo 2 color Blanco')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('permite pegar una imagen con el botón Pegar imagen y con Cmd+V en Desde foto', async () => {
+    (
+      window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown }
+    ).__RIFA_JUSTA_OCR_ENGINE__ = vi.fn(async () => '1. Henry\n2. Gabo');
+
+    const blob = new Blob(['png-bytes'], { type: 'image/png' });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        read: vi.fn().mockResolvedValue([
+          {
+            types: ['image/png'],
+            getType: vi.fn().mockResolvedValue(blob),
+          },
+        ]),
+      },
+      configurable: true,
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Desde foto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar imagen' }));
+
+    const preview = await screen.findByLabelText('Vista previa editable de nombres reconocidos');
+    expect(preview).toHaveValue('Henry\nGabo');
+
+    delete (window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: unknown })
+      .__RIFA_JUSTA_OCR_ENGINE__;
+  });
 });

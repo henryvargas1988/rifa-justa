@@ -135,6 +135,68 @@ export function isImageFile(file: File): boolean {
   return /\.(png|jpe?g|webp|heic|heif|gif|bmp)$/i.test(file.name);
 }
 
+export function extractImageFromDataTransfer(data: DataTransfer | null | undefined): File | null {
+  if (!data) return null;
+
+  if (data.items) {
+    for (let i = 0; i < data.items.length; i++) {
+      const item = data.items[i];
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) return file;
+      }
+    }
+  }
+
+  if (data.files) {
+    for (let i = 0; i < data.files.length; i++) {
+      const file = data.files[i];
+      if (isImageFile(file)) return file;
+    }
+  }
+
+  return null;
+}
+
+export type ClipboardImageOutcome =
+  | { ok: true; file: File }
+  | { ok: false; error: string };
+
+export async function readImageFromClipboard(): Promise<ClipboardImageOutcome> {
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.clipboard ||
+    typeof navigator.clipboard.read !== 'function'
+  ) {
+    return {
+      ok: false,
+      error: 'Tu navegador no permite leer imágenes por botón; pega con Cmd+V o Ctrl+V.',
+    };
+  }
+
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imageType = item.types.find((t) => t.startsWith('image/'));
+      if (imageType) {
+        const blob = await item.getType(imageType);
+        const ext = imageType.split('/')[1]?.split(';')[0] || 'png';
+        const file = new File([blob], `portapapeles.${ext}`, { type: imageType });
+        return { ok: true, file };
+      }
+    }
+    return {
+      ok: false,
+      error: 'No hay ninguna imagen copiada en el portapapeles.',
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'No se pudo acceder al portapapeles. Permite el acceso o pega con Cmd+V / Ctrl+V.',
+    };
+  }
+}
+
 /**
  * Extrae texto de una imagen de forma local en el navegador usando Tesseract.js.
  */

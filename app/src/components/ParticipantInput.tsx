@@ -1,11 +1,24 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type ClipboardEvent,
+  type DragEvent,
+  type FormEvent,
+} from 'react';
 import {
   applyRosterLevels,
   matchRosterLevel,
   type RosterEntry,
 } from '../domain/rosterMatcher';
 import { parseParticipantsDetailed, shortenToFirstNames } from '../domain/textListParser';
-import { extractTextFromImage, type OcrProgress } from '../services/ocr';
+import {
+  extractImageFromDataTransfer,
+  extractTextFromImage,
+  readImageFromClipboard,
+  type OcrProgress,
+} from '../services/ocr';
 
 export interface DraftPlayer {
   name: string;
@@ -31,6 +44,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   function switchMode(nextMode: InputMode) {
     setMode(nextMode);
@@ -94,48 +108,101 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
     }
   }
 
+  const processImageFile = useCallback(
+    async (file: File) => {
+      setError(null);
+      setInfoMessage(null);
+      setOcrPreviewText(null);
+      setOcrBusy(true);
+      setOcrProgress({ status: 'Iniciando OCR local…', progress: 0 });
+
+      const ocrResult = await extractTextFromImage(file, (prog) => {
+        setOcrProgress(prog);
+      });
+
+      setOcrBusy(false);
+
+      if (!ocrResult.ok) {
+        setOcrProgress(null);
+        setError(ocrResult.error);
+        return;
+      }
+
+      const parsed = parseParticipantsDetailed(ocrResult.text, { defaultLevel });
+      if (!parsed.ok) {
+        setOcrProgress(null);
+        setError('No se reconocieron nombres válidos en la imagen. Prueba con una foto más clara.');
+        return;
+      }
+
+      const shortNames = firstNameOnly
+        ? shortenToFirstNames(parsed.players.map((p) => p.name))
+        : parsed.players.map((p) => p.name);
+
+      const withRoster = applyRosterLevels(
+        parsed.players.map((p, idx) => ({ ...p, name: shortNames[idx] })),
+        roster,
+      );
+
+      const formattedPreview = withRoster
+        .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
+        .join('\n');
+      setOcrPreviewText(formattedPreview);
+    },
+    [defaultLevel, firstNameOnly, roster],
+  );
+
+  useEffect(() => {
+    if (mode !== 'photo') return;
+
+    function handleWindowPaste(event: globalThis.ClipboardEvent) {
+      if (ocrBusy) return;
+      const imageFile = extractImageFromDataTransfer(event.clipboardData);
+      if (imageFile) {
+        event.preventDefault();
+        void processImageFile(imageFile);
+      }
+    }
+
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [mode, ocrBusy, processImageFile]);
+
   async function handleImageSelected(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    await processImageFile(file);
+  }
 
+  async function handlePasteButtonClick() {
+    if (ocrBusy) return;
     setError(null);
-    setOcrPreviewText(null);
-    setOcrBusy(true);
-    setOcrProgress({ status: 'Iniciando OCR local…', progress: 0 });
-
-    const ocrResult = await extractTextFromImage(file, (prog) => {
-      setOcrProgress(prog);
-    });
-
-    setOcrBusy(false);
-
-    if (!ocrResult.ok) {
-      setOcrProgress(null);
-      setError(ocrResult.error);
+    const clip = await readImageFromClipboard();
+    if (!clip.ok) {
+      setError(clip.error);
       return;
     }
+    await processImageFile(clip.file);
+  }
 
-    const parsed = parseParticipantsDetailed(ocrResult.text, { defaultLevel });
-    if (!parsed.ok) {
-      setOcrProgress(null);
-      setError('No se reconocieron nombres válidos en la imagen. Prueba con una foto más clara.');
-      return;
+  function handlePasteTextarea(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const imageFile = extractImageFromDataTransfer(event.clipboardData);
+    if (imageFile) {
+      event.preventDefault();
+      setMode('photo');
+      void processImageFile(imageFile);
     }
+  }
 
-    const shortNames = firstNameOnly
-      ? shortenToFirstNames(parsed.players.map((p) => p.name))
-      : parsed.players.map((p) => p.name);
-
-    const withRoster = applyRosterLevels(
-      parsed.players.map((p, idx) => ({ ...p, name: shortNames[idx] })),
-      roster,
-    );
-
-    const formattedPreview = withRoster
-      .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
-      .join('\n');
-    setOcrPreviewText(formattedPreview);
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    if (ocrBusy) return;
+    const file = event.dataTransfer.files?.[0];
+    if (file) {
+      void processImageFile(file);
+    }
   }
 
   return (
@@ -207,6 +274,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
             aria-label="Texto de lista de participantes"
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
+            onPaste={handlePasteTextarea}
           />
           <div className="paste-actions">
             <label className="inline-label">
@@ -254,18 +322,40 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
 
       {mode === 'photo' && (
         <div className="photo-form">
-          <label className="file-upload-box">
-            <span>{ocrBusy ? 'Procesando imagen…' : 'Elegir imagen o tomar foto'}</span>
-            <input
-              type="file"
-              accept="image/*"
-              aria-label="Seleccionar imagen o tomar foto"
+          <div className="photo-actions-row">
+            <label
+              className={`file-upload-box ${isDragging ? 'is-dragging' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+            >
+              <span>
+                {ocrBusy
+                  ? 'Procesando imagen…'
+                  : 'Elegir imagen, tomar foto o arrastrar aquí'}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                aria-label="Seleccionar imagen o tomar foto"
+                disabled={ocrBusy}
+                onChange={handleImageSelected}
+              />
+            </label>
+            <button
+              type="button"
+              className="btn btn-secondary"
               disabled={ocrBusy}
-              onChange={handleImageSelected}
-            />
-          </label>
+              onClick={handlePasteButtonClick}
+            >
+              Pegar imagen
+            </button>
+          </div>
           <p className="ocr-hint">
-            Procesamiento 100% local en tu teléfono. Ideal para capturas de WhatsApp o listas claras.
+            También puedes pegar directo con Cmd+V / Ctrl+V. Procesamiento 100% local.
           </p>
           <label className="inline-checkbox">
             <input

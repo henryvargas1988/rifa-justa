@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { extractTextFromImage, normalizeOcrPixels, type OcrProgress } from './ocr';
+import {
+  extractImageFromDataTransfer,
+  extractTextFromImage,
+  normalizeOcrPixels,
+  readImageFromClipboard,
+  type OcrProgress,
+} from './ocr';
 
 describe('extractTextFromImage', () => {
   it('rechaza archivos que no son imagen sin ejecutar el motor OCR', async () => {
@@ -78,5 +84,56 @@ describe('extractTextFromImage', () => {
     expect(lightRes.inverted).toBe(false);
     expect(lightPixels[0]).toBeGreaterThan(200);
     expect(lightPixels[12]).toBeLessThan(50);
+  });
+
+  it('extrae imagen desde clipboardData / DataTransfer', () => {
+    const imgFile = new File(['png'], 'captura.png', { type: 'image/png' });
+    const fakeDataTransfer = {
+      items: [
+        {
+          kind: 'file',
+          type: 'image/png',
+          getAsFile: () => imgFile,
+        },
+      ],
+      files: [],
+    } as unknown as DataTransfer;
+
+    expect(extractImageFromDataTransfer(fakeDataTransfer)).toBe(imgFile);
+    expect(extractImageFromDataTransfer(null)).toBeNull();
+  });
+
+  it('lee imagen desde navigator.clipboard.read() o reporta error explícito si no hay imagen', async () => {
+    const blob = new Blob(['png-bytes'], { type: 'image/png' });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        read: vi.fn().mockResolvedValue([
+          {
+            types: ['image/png'],
+            getType: vi.fn().mockResolvedValue(blob),
+          },
+        ]),
+      },
+      configurable: true,
+    });
+
+    const okRes = await readImageFromClipboard();
+    expect(okRes.ok).toBe(true);
+    if (okRes.ok) {
+      expect(okRes.file.type).toBe('image/png');
+    }
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        read: vi.fn().mockResolvedValue([{ types: ['text/plain'], getType: vi.fn() }]),
+      },
+      configurable: true,
+    });
+
+    const emptyRes = await readImageFromClipboard();
+    expect(emptyRes.ok).toBe(false);
+    if (!emptyRes.ok) {
+      expect(emptyRes.error).toMatch(/ninguna imagen/i);
+    }
   });
 });
