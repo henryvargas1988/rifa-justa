@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { parseParticipantsText } from '../domain/textListParser';
+import { parseParticipantsText, shortenToFirstNames } from '../domain/textListParser';
 import { extractTextFromImage, type OcrProgress } from '../services/ocr';
 
 export interface DraftPlayer {
@@ -19,6 +19,7 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
   const [level, setLevel] = useState(3);
   const [pasteText, setPasteText] = useState('');
   const [defaultLevel, setDefaultLevel] = useState(3);
+  const [firstNameOnly, setFirstNameOnly] = useState(true);
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
@@ -47,8 +48,15 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
       setError(parsed.error);
       return;
     }
+    const finalPlayers = firstNameOnly
+      ? (() => {
+          const shortNames = shortenToFirstNames(parsed.players.map((p) => p.name));
+          return parsed.players.map((p, idx) => ({ ...p, name: shortNames[idx] }));
+        })()
+      : parsed.players;
+
     setError(null);
-    onAddPlayers(parsed.players, importMode);
+    onAddPlayers(finalPlayers, importMode);
     if (fromOcr) {
       setOcrPreviewText(null);
       setOcrProgress(null);
@@ -86,8 +94,14 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
       return;
     }
 
+    const shortNames = firstNameOnly
+      ? shortenToFirstNames(parsed.players.map((p) => p.name))
+      : parsed.players.map((p) => p.name);
+
     const formattedPreview = parsed.players
-      .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
+      .map((p, idx) =>
+        p.level === defaultLevel ? shortNames[idx] : `${shortNames[idx]} (${p.level})`,
+      )
       .join('\n');
     setOcrPreviewText(formattedPreview);
   }
@@ -178,6 +192,14 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
                 ))}
               </select>
             </label>
+            <label className="inline-checkbox">
+              <input
+                type="checkbox"
+                checked={firstNameOnly}
+                onChange={(e) => setFirstNameOnly(e.target.checked)}
+              />
+              <span>Solo primer nombre</span>
+            </label>
             <div className="paste-buttons">
               <button
                 type="button"
@@ -213,6 +235,14 @@ export function ParticipantInput({ onAddPlayers }: ParticipantInputProps) {
           <p className="ocr-hint">
             Procesamiento 100% local en tu teléfono. Ideal para capturas de WhatsApp o listas claras.
           </p>
+          <label className="inline-checkbox">
+            <input
+              type="checkbox"
+              checked={firstNameOnly}
+              onChange={(e) => setFirstNameOnly(e.target.checked)}
+            />
+            <span>Solo primer nombre</span>
+          </label>
 
           {ocrBusy && ocrProgress && (
             <div className="ocr-progress" role="status" aria-live="polite">
