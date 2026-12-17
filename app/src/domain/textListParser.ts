@@ -31,15 +31,14 @@ export type ParseOutcome =
       error: string;
     };
 
-const LEADING_DECORATION_RE =
-  /^(?:[\s\-*•·▪▫►▸‣◦✔✓✅⚽🏀🏐🔥⭐★☆👉📌👤👥~$»«<>=\[\]()—–\u2012-\u2015|\uFE0F“”"']|\+(?!\d))+/u;
+const LEADING_DECORATION_RE = /^(?:[^\p{L}\p{N}+]|\+(?!\d))+/u;
 const LEADING_NUMBERING_RE = /^\d{1,3}(?:\s*[.):\-–—]\s*|\s+(?=\p{L}))/u;
 const AVATAR_ARTIFACT_RE =
   /^(?:[$»«]|MA|ww|[A-Za-z]\s*[+»«—–=]|[A-Za-z](?=\s+\p{L}{2,}))\s*[—–\-+»«=]?\s+(?=\p{L})/u;
 const PHONE_NUMBER_RE = /^\+\d{2,3}[\s\-]\d[\d\s\-]{5,}$/;
 
 const WHATSAPP_NOISE_LINE_RE =
-  /^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to|poll votes|votos de la encuesta|me apunto(?:\s+\d+\s+votes?)?|\d+\s+votes?|ere-?day|yester-?day|vesterday)\s*$|\bLIBERTY\b/i;
+  /^\s*(?:visto por|le[ií]do por|entregado a|read by|delivered to|poll votes|votos de la encuesta|me apunto(?:\s+\d+\s+votes?)?|\d+\s+votes?|ere-?day|yester-?day|vesterday|(?:jugador(?:es)?|nombre(?:s)?|participante(?:s)?)(?:\s+nivel)?)\s*$|\bLIBERTY\b/i;
 
 const INLINE_TIMESTAMP_RE =
   /(?:^|\s+)(?:["'“”$»«EWY]|MA|ww)?\s*(?:(?:yesterday|vesterday|today|ayer|hoy)(?:\s*(?:at|a\s*las?))?\s*\d{0,2}:?\d{0,2}\s*(?:am|pm)?|\b\d{1,2}:\d{2}\s*(?:am|pm)\b).*$/i;
@@ -50,6 +49,29 @@ const TRAILING_LEVEL_PATTERNS: RegExp[] = [
   /\s*[:\-–—]\s*([1-5])\s*$/,
   /\s+([1-5])\s*$/,
 ];
+
+function formatWordCase(word: string): string {
+  const letters = word.match(/\p{L}/gu);
+  if (!letters || letters.length === 0) return word;
+
+  const isAllUpper = word === word.toLocaleUpperCase('es');
+  const isAllLower = word === word.toLocaleLowerCase('es');
+
+  // Respeta capitalización mixta intencional (ej. McDonald) y preserva iniciales (D.)
+  if (!isAllUpper && !isAllLower) return word;
+
+  const lower = word.toLocaleLowerCase('es');
+  return lower.replace(/\p{L}/u, (first) => first.toLocaleUpperCase('es'));
+}
+
+export function formatPlayerNameCase(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.startsWith('+')) return trimmed;
+  return trimmed
+    .split(/\s+/)
+    .map((word) => formatWordCase(word))
+    .join(' ');
+}
 
 function cleanLeadingPrefixes(raw: string): string {
   let current = raw.trim();
@@ -93,20 +115,23 @@ function extractNameAndLevel(
     }
   }
 
-  // Limpiar puntuación residual y puntos suspensivos de truncado al final.
+  // Limpiar puntuación residual y puntos suspensivos (ASCII o Unicode …) al final.
   text = text
-    .replace(/\.{2,}$/g, '')
+    .replace(/(?:\.{2,}|\u2026)+$/g, '')
     .replace(/[\s\-–—:,;]+$/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  // Debe contener al menos 2 letras para evitar artefactos como "<" o letras sueltas.
+  // Limpieza extra de prefijos si quedó algún símbolo tras recortar niveles o sufijos
+  text = cleanLeadingPrefixes(text);
+
+  // Debe contener al menos 2 letras y no ser un artefacto de 2 mayúsculas sueltas (ej. "NV").
   const letterCount = (text.match(/\p{L}/gu) ?? []).length;
-  if (!text || letterCount < 2) {
+  if (!text || letterCount < 2 || /^[A-ZÁÉÍÓÚÑ]{2}$/.test(text)) {
     return null;
   }
 
-  return { name: text, level, hasExplicitLevel };
+  return { name: formatPlayerNameCase(text), level, hasExplicitLevel };
 }
 
 /**
@@ -133,31 +158,61 @@ export function parseParticipantsDetailed(
 
   const players: DetailedParsedPlayer[] = [];
   const lines = input.split(/\r?\n/);
+  let previousLineWasUnregisteredAlias = false;
 
   for (const rawLine of lines) {
     let line = rawLine.trim();
-    if (!line) continue;
+    if (!line) {
+      previousLineWasUnregisteredAlias = false;
+      continue;
+    }
 
     // Ignorar encabezados tipo "Confirmados:" o "Lista jueves:" sin datos posteriores.
-    if (line.endsWith(':')) continue;
+    if (line.endsWith(':')) {
+      previousLineWasUnregisteredAlias = false;
+      continue;
+    }
 
     // Ignorar líneas de metadatos/encabezados de WhatsApp.
-    if (WHATSAPP_NOISE_LINE_RE.test(line)) continue;
+    if (WHATSAPP_NOISE_LINE_RE.test(line)) {
+      previousLineWasUnregisteredAlias = false;
+      continue;
+    }
 
     // Recortar timestamps inline (ej. "GABO EXPRESS yesterday 6:32 PM" -> "GABO EXPRESS").
-    line = line.replace(INLINE_TIMESTAMP_RE, '').trim();
-    if (!line) continue;
+    const withoutTimestamp = line.replace(INLINE_TIMESTAMP_RE, '').trim();
+    if (!withoutTimestamp) {
+      previousLineWasUnregisteredAlias = false;
+      continue;
+    }
+    line = withoutTimestamp;
 
     // Verificar si tras limpiar prefijos quedó un encabezado de WhatsApp (ej. "< Poll votes").
-    if (WHATSAPP_NOISE_LINE_RE.test(cleanLeadingPrefixes(line))) continue;
+    if (WHATSAPP_NOISE_LINE_RE.test(cleanLeadingPrefixes(line))) {
+      previousLineWasUnregisteredAlias = false;
+      continue;
+    }
 
+    // Si es un teléfono internacional justo debajo de un alias no guardado (~nombre...), omitirlo.
+    const cleanedCandidate = cleanLeadingPrefixes(line);
+    if (previousLineWasUnregisteredAlias && PHONE_NUMBER_RE.test(cleanedCandidate)) {
+      previousLineWasUnregisteredAlias = false;
+      continue;
+    }
+
+    const looksLikeUnregisteredAlias =
+      /^[~—–\u2010-\u2015\u2212]/.test(line) || /(?:\.{2,}|\u2026)\s*$/.test(line);
+
+    let addedOnThisLine = false;
     const segments = line.split(/[,;]+/);
     for (const segment of segments) {
       const parsed = extractNameAndLevel(segment, defaultLevel);
       if (parsed) {
         players.push(parsed);
+        addedOnThisLine = true;
       }
     }
+    previousLineWasUnregisteredAlias = addedOnThisLine && looksLikeUnregisteredAlias;
   }
 
   if (players.length === 0) {

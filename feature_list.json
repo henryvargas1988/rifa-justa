@@ -184,6 +184,19 @@
         "ParticipantInput permite pegar imagen con Cmd+V/Ctrl+V (en Desde foto o en Pegar lista), arrastrar/soltar y usar el botón Pegar imagen",
         "Pruebas unitarias en Vitest y ./init.sh en verde"
       ]
+    },
+    {
+      "id": "013",
+      "name": "hybrid_vision_ocr",
+      "title": "OCR híbrido en 3 niveles (Gemini 2.5 Flash -> Workers AI -> Tesseract.js)",
+      "description": "Añadir Cloudflare Pages Function /api/ocr-names que intenta extraer nombres con Gemini 2.5 Flash y cae a Cloudflare Workers AI si falla o alcanza cuota, con compresión de imagen en cliente y respaldo automático a Tesseract.js local cuando está offline.",
+      "lane": "fast",
+      "status": "done",
+      "acceptance": [
+        "Existe app/functions/api/ocr-names.ts con cadena Gemini 2.5 Flash -> Cloudflare Workers AI y parser robusto de respuesta JSON",
+        "ocr.ts comprime la imagen en Canvas, consulta /api/ocr-names cuando hay red y cae transparentemente a Tesseract.js local si falla o está offline",
+        "Pruebas unitarias en Vitest cubren parseo de respuesta Vision, fallback en cascada y ./init.sh termina en verde"
+      ]
     }
   ]
 }

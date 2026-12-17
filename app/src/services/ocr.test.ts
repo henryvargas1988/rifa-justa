@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   extractImageFromDataTransfer,
+  extractReliableText,
   extractTextFromImage,
   normalizeOcrPixels,
   readImageFromClipboard,
@@ -30,7 +31,7 @@ describe('extractTextFromImage', () => {
     });
 
     const res = await extractTextFromImage(file, (p) => progressEvents.push(p), engine);
-    expect(res).toEqual({ ok: true, text: '1. Adrian\n2. Walter' });
+    expect(res).toEqual({ ok: true, text: '1. Adrian\n2. Walter', provider: 'tesseract' });
     expect(progressEvents.some((e) => e.progress === 50)).toBe(true);
     expect(progressEvents.at(-1)?.progress).toBe(100);
   });
@@ -135,5 +136,33 @@ describe('extractTextFromImage', () => {
     if (!emptyRes.ok) {
       expect(emptyRes.error).toMatch(/ninguna imagen/i);
     }
+  });
+
+  it('conserva anti-aliasing con polaridad oscura sobre fondo claro', () => {
+    const w = 10;
+    const h = 10;
+    const pixels = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      const val = i === 55 ? 20 : 240;
+      pixels[i * 4] = val;
+      pixels[i * 4 + 1] = val;
+      pixels[i * 4 + 2] = val;
+      pixels[i * 4 + 3] = 255;
+    }
+
+    const res = normalizeOcrPixels(pixels, w, h);
+    expect(res.inverted).toBe(false);
+    expect(pixels[0]).toBeGreaterThan(230); // fondo claro
+    expect(pixels[55 * 4]).toBeLessThan(30); // texto oscuro
+  });
+
+  it('filtra líneas con baja confianza de OCR sin recortar letras de líneas válidas', () => {
+    const filtered = extractReliableText('fallback', [
+      { text: 'ere-day', confidence: 25 },
+      { text: 'Jonathan', confidence: 78 },
+      { text: 'Adrian', confidence: 88 },
+    ]);
+
+    expect(filtered).toBe('Jonathan\nAdrian');
   });
 });

@@ -11,7 +11,11 @@
    - **Root directory (path):** `app`
    - **Build command:** `npm run build`
    - **Build output directory:** `dist`
-3. Despliega. Cada `git push` a `main` publicará automáticamente la nueva versión por HTTPS.
+3. *(Opcional recomendado para OCR híbrido con IA)* En **Settings → Variables and secrets** y **Settings → Bindings**:
+   - Agrega el secreto **`GEMINI_API_KEY`** (desde Google AI Studio) para el Nivel 1 (**Gemini 2.5 Flash**).
+   - Agrega un binding de **Workers AI** con nombre **`AI`** para el Nivel 2 (**Cloudflare Workers AI**).
+   - Si no configuras ninguno o se agota la cuota gratuita del día, la app cae automáticamente al Nivel 3 (**Tesseract.js local**).
+4. Despliega. Cada `git push` a `main` publicará automáticamente la nueva versión por HTTPS.
 
 ## Instalación en iPhone (iOS Safari)
 

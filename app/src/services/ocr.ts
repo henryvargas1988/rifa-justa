@@ -1,14 +1,17 @@
-import { createWorker } from 'tesseract.js';
+import { createWorker, PSM } from 'tesseract.js';
 
 export interface OcrProgress {
   status: string;
   progress: number; // 0..100
 }
 
+export type OcrProvider = 'gemini' | 'workers-ai' | 'tesseract';
+
 export type OcrOutcome =
   | {
       ok: true;
       text: string;
+      provider?: OcrProvider;
     }
   | {
       ok: false;
@@ -33,30 +36,36 @@ function translateStatus(rawStatus: string): string {
 }
 
 /**
- * Convierte píxeles RGBA a escala de grises con alto contraste y, si detecta fondo oscuro
- * (luminancia promedio < 128), invierte colores para entregar texto oscuro sobre fondo claro.
+ * Normaliza píxeles RGBA a escala de grises con contraste suave y polaridad oscura sobre claro.
+ * Conserva el anti-aliasing de fuentes UI para no romper trazos finos (ej. "J", "l").
  */
-export function normalizeOcrPixels(data: Uint8ClampedArray): { inverted: boolean } {
+export function normalizeOcrPixels(
+  data: Uint8ClampedArray,
+  _width?: number,
+  _height?: number,
+): { inverted: boolean } {
   const pixelCount = Math.floor(data.length / 4);
   if (pixelCount === 0) return { inverted: false };
 
+  const grays = new Uint8Array(pixelCount);
   let totalLuma = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    totalLuma += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+
+  for (let p = 0, i = 0; p < pixelCount; p++, i += 4) {
+    const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    grays[p] = Math.round(luma);
+    totalLuma += luma;
   }
+
   const avgLuma = totalLuma / pixelCount;
   const inverted = avgLuma < 128;
+  const contrast = inverted ? 1.25 : 1.1;
 
-  const contrast = inverted ? 1.35 : 1.1;
-  for (let i = 0; i < data.length; i += 4) {
-    let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-    if (inverted) {
-      gray = 255 - gray;
-    }
-    const contrasted = Math.max(0, Math.min(255, Math.round((gray - 128) * contrast + 128)));
-    data[i] = contrasted;
-    data[i + 1] = contrasted;
-    data[i + 2] = contrasted;
+  for (let p = 0, i = 0; p < pixelCount; p++, i += 4) {
+    const base = inverted ? 255 - grays[p] : grays[p];
+    const val = Math.max(0, Math.min(255, Math.round((base - 128) * contrast + 128)));
+    data[i] = val;
+    data[i + 1] = val;
+    data[i + 2] = val;
   }
 
   return { inverted };
@@ -73,20 +82,29 @@ async function preprocessImageForOcr(file: File): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file);
     try {
-      const scale = bitmap.width < 900 ? 2 : 1;
+      const rawScale = bitmap.width < 1000 ? Math.min(2.5, 1600 / bitmap.width) : 1;
+      const scaledW = Math.min(2400, Math.round(bitmap.width * rawScale));
+      const scaledH = Math.round(bitmap.height * (scaledW / bitmap.width));
+      const pad = 28;
+
       const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width * scale;
-      canvas.height = bitmap.height * scale;
+      canvas.width = scaledW + pad * 2;
+      canvas.height = scaledH + pad * 2;
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return file;
 
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      // Borde blanco alrededor para evitar que Tesseract recorte letras en los bordes
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      normalizeOcrPixels(imageData.data);
-      ctx.putImageData(imageData, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, pad, pad, scaledW, scaledH);
+
+      const imageData = ctx.getImageData(pad, pad, scaledW, scaledH);
+      normalizeOcrPixels(imageData.data, scaledW, scaledH);
+      ctx.putImageData(imageData, pad, pad);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/png'),
@@ -99,6 +117,36 @@ async function preprocessImageForOcr(file: File): Promise<File> {
   } catch {
     return file;
   }
+}
+
+export interface OcrLineLike {
+  text: string;
+  confidence: number;
+  words?: Array<{ text: string; confidence: number }>;
+}
+
+/**
+ * Filtra líneas y palabras con baja confianza de OCR (ruido de avatares o íconos)
+ * conservando líneas válidas o haciendo fallback al texto plano si no hay detalle de líneas.
+ */
+export function extractReliableText(
+  plainText: string,
+  lines?: readonly OcrLineLike[],
+): string {
+  if (!lines || lines.length === 0) {
+    return plainText;
+  }
+
+  const keptLines: string[] = [];
+  for (const line of lines) {
+    if (line.confidence < 40) continue;
+    const text = line.text.trim();
+    if (text) {
+      keptLines.push(text);
+    }
+  }
+
+  return keptLines.length > 0 ? keptLines.join('\n') : plainText;
 }
 
 async function defaultTesseractEngine(
@@ -121,8 +169,15 @@ async function defaultTesseractEngine(
   });
 
   try {
+    await worker.setParameters({
+      tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+    });
     const result = await worker.recognize(preparedFile);
-    return result.data.text;
+    const data = result.data as unknown as {
+      text: string;
+      lines?: OcrLineLike[];
+    };
+    return extractReliableText(data.text, data.lines);
   } finally {
     await worker.terminate();
   }
@@ -197,8 +252,87 @@ export async function readImageFromClipboard(): Promise<ClipboardImageOutcome> {
   }
 }
 
+async function compressImageForCloud(
+  file: File,
+): Promise<{ imageBase64: string; mimeType: string } | null> {
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') {
+    return null;
+  }
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const maxSide = 1200;
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, 0, 0, w, h);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const base64 = dataUrl.split(',')[1];
+      if (!base64) return null;
+      return { imageBase64: base64, mimeType: 'image/jpeg' };
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+async function tryCloudVisionOcr(
+  file: File,
+  onProgress?: (progress: OcrProgress) => void,
+): Promise<{ text: string; provider: OcrProvider } | null> {
+  if (typeof fetch !== 'function') return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+
+  const compressed = await compressImageForCloud(file);
+  if (!compressed) return null;
+
+  onProgress?.({ status: 'Analizando imagen con IA…', progress: 40 });
+
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch('/api/ocr-names', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(compressed),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+
+    const payload = (await res.json()) as {
+      ok?: boolean;
+      text?: string;
+      provider?: OcrProvider;
+    };
+    if (!payload.ok || !payload.text?.trim()) return null;
+
+    return {
+      text: payload.text.trim(),
+      provider: payload.provider === 'workers-ai' ? 'workers-ai' : 'gemini',
+    };
+  } catch {
+    return null;
+  } finally {
+    globalThis.clearTimeout(timer);
+  }
+}
+
 /**
- * Extrae texto de una imagen de forma local en el navegador usando Tesseract.js.
+ * Extrae texto de una imagen usando cascada híbrida:
+ * 1) Gemini 2.5 Flash (/api/ocr-names) -> 2) Workers AI -> 3) Tesseract.js local.
  */
 export async function extractTextFromImage(
   file: File,
@@ -217,10 +351,19 @@ export async function extractTextFromImage(
       ? (window as unknown as { __RIFA_JUSTA_OCR_ENGINE__?: OcrEngine })
           .__RIFA_JUSTA_OCR_ENGINE__
       : undefined;
-  const activeEngine: OcrEngine = engine ?? injectedEngine ?? defaultTesseractEngine;
 
   try {
-    onProgress?.({ status: 'Iniciando OCR local…', progress: 0 });
+    onProgress?.({ status: 'Iniciando lectura de imagen…', progress: 0 });
+
+    if (!engine && !injectedEngine) {
+      const cloudResult = await tryCloudVisionOcr(file, onProgress);
+      if (cloudResult) {
+        onProgress?.({ status: 'Lectura completada', progress: 100 });
+        return { ok: true, text: cloudResult.text, provider: cloudResult.provider };
+      }
+    }
+
+    const activeEngine: OcrEngine = engine ?? injectedEngine ?? defaultTesseractEngine;
     const rawText = await activeEngine(file, onProgress);
     const cleaned = rawText.trim();
     if (!cleaned) {
@@ -230,7 +373,7 @@ export async function extractTextFromImage(
       };
     }
     onProgress?.({ status: 'Lectura completada', progress: 100 });
-    return { ok: true, text: cleaned };
+    return { ok: true, text: cleaned, provider: 'tesseract' };
   } catch {
     return {
       ok: false,

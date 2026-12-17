@@ -18,6 +18,7 @@ import {
   extractTextFromImage,
   readImageFromClipboard,
   type OcrProgress,
+  type OcrProvider,
 } from '../services/ocr';
 
 export interface DraftPlayer {
@@ -42,6 +43,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
   const [ocrProgress, setOcrProgress] = useState<OcrProgress | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrPreviewText, setOcrPreviewText] = useState<string | null>(null);
+  const [ocrProvider, setOcrProvider] = useState<OcrProvider | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -147,6 +149,7 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
       const formattedPreview = withRoster
         .map((p) => (p.level === defaultLevel ? p.name : `${p.name} (${p.level})`))
         .join('\n');
+      setOcrProvider(ocrResult.provider ?? null);
       setOcrPreviewText(formattedPreview);
     },
     [defaultLevel, firstNameOnly, roster],
@@ -419,6 +422,16 @@ export function ParticipantInput({ roster, onAddPlayers }: ParticipantInputProps
               <label className="ocr-preview-title" htmlFor="ocr-preview-textarea">
                 Revisa y corrige los nombres detectados antes de importar:
               </label>
+              {ocrProvider && (
+                <p className="ocr-hint">
+                  Motor usado:{' '}
+                  {ocrProvider === 'gemini'
+                    ? 'Gemini 2.5 Flash'
+                    : ocrProvider === 'workers-ai'
+                      ? 'Cloudflare Workers AI'
+                      : 'OCR local (Tesseract)'}
+                </p>
+              )}
               <textarea
                 id="ocr-preview-textarea"
                 className="paste-textarea"

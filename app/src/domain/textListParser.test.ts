@@ -227,9 +227,8 @@ describe('parseParticipantsText - formatos de lista', () => {
 
     expect(res.players.map((p) => p.name)).toEqual([
       'You',
-      'GABO EXPRESS',
-      'josedanielzunig',
-      '+506 8583 1390',
+      'Gabo Express',
+      'Josedanielzunig',
       'Walter Esteban Lu',
       'Adrian Lauren',
       'Jonathan Cedeno',
@@ -243,26 +242,26 @@ describe('parseParticipantsText - formatos de lista', () => {
     const res = parseParticipantsText('all LIBERTY 72%\nD You\n[ GABO EXPRESS\nO Walter\n= Adrian');
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.players.map((p) => p.name)).toEqual(['You', 'GABO EXPRESS', 'Walter', 'Adrian']);
+    expect(res.players.map((p) => p.name)).toEqual(['You', 'Gabo Express', 'Walter', 'Adrian']);
     expect(shortenToFirstNames(res.players.map((p) => p.name))).toEqual([
       'You',
-      'GABO',
+      'Gabo',
       'Walter',
       'Adrian',
     ]);
   });
 
   it('limpia +) y rayas unicode iniciales sin romper teléfonos +506, y filtra ere-day', () => {
-    const res = parseParticipantsText('―josedanielzunig\nere-day\n+506 8583 1390\n+) Walter Esteban Lu');
+    const res = parseParticipantsText('Jugador Nivel\n―josedanielzunig…\nere-day\nNV\n+506 8583 1390\n+) Walter Esteban Lu');
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.players.map((p) => p.name)).toEqual([
-      'josedanielzunig',
+      'Josedanielzunig',
       '+506 8583 1390',
       'Walter Esteban Lu',
     ]);
     expect(shortenToFirstNames(res.players.map((p) => p.name))).toEqual([
-      'josedanielzunig',
+      'Josedanielzunig',
       '+506 8583 1390',
       'Walter',
     ]);

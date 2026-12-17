@@ -6,8 +6,8 @@ Carril:
 
 ## Plan
 
-- Backlog completado (`001` a `012` en `done`). Desplegado en Cloudflare Pages (`https://rifa-justa.pages.dev`).
+- Backlog completado (`001` a `013` en `done`). Pendiente `git commit` / `git push` cuando el humano confirme.
 
 ## Notas
 
-- **Producto:** `RifaJusta` (PWA React + TypeScript + Vite + Tesseract.js, despliegue estático en Cloudflare Pages).
+- **Producto:** `RifaJusta` (PWA React + TypeScript + Vite + Tesseract.js + Pages Functions OCR híbrido).
