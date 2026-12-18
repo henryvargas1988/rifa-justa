@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  loadOptionCount,
   loadPlayers,
   loadRoster,
   loadTeamCount,
+  saveOptionCount,
   savePlayers,
   saveRoster,
   saveTeamCount,
@@ -60,5 +62,14 @@ describe('storage service', () => {
     const loaded = loadRoster();
     expect(loaded).toHaveLength(2);
     expect(loaded.find((e) => e.name.toLowerCase() === 'gabo')?.level).toBe(4);
+  });
+
+  it('guarda y recupera la cantidad de opciones a generar válida (1..5)', () => {
+    expect(loadOptionCount()).toBe(1);
+    saveOptionCount(3);
+    expect(loadOptionCount()).toBe(3);
+
+    window.localStorage.setItem('rifa_justa_option_count_v1', '9');
+    expect(loadOptionCount()).toBe(1);
   });
 });

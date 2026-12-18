@@ -9,6 +9,7 @@ export interface StoredPlayer {
 
 const PLAYERS_KEY = 'rifa_justa_players_v1';
 const TEAM_COUNT_KEY = 'rifa_justa_team_count_v1';
+const OPTION_COUNT_KEY = 'rifa_justa_option_count_v1';
 const ROSTER_KEY = 'rifa_justa_roster_v1';
 const TEAM_COLORS_KEY = 'rifa_justa_team_colors_v1';
 
@@ -140,6 +141,27 @@ export function loadTeamColors(): string[] {
 export function saveTeamColors(colors: readonly string[]): void {
   try {
     window.localStorage.setItem(TEAM_COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // Ignorar fallo de cuota.
+  }
+}
+
+export function loadOptionCount(fallback = 1): number {
+  try {
+    const raw = window.localStorage.getItem(OPTION_COUNT_KEY);
+    if (!raw) return fallback;
+    const parsed = Number(raw);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 5) return fallback;
+    return parsed;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveOptionCount(count: number): void {
+  try {
+    const clamped = Math.min(5, Math.max(1, Math.round(count)));
+    window.localStorage.setItem(OPTION_COUNT_KEY, String(clamped));
   } catch {
     // Ignorar fallo de cuota.
   }

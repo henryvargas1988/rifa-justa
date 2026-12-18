@@ -6,10 +6,12 @@ import { normalizePlayerKey, type RosterEntry } from './domain/rosterMatcher';
 import { generateDrawOptions, type DrawOption } from './domain/teamBalancer';
 import { shortenToFirstNames } from './domain/textListParser';
 import {
+  loadOptionCount,
   loadPlayers,
   loadRoster,
   loadTeamColors,
   loadTeamCount,
+  saveOptionCount,
   savePlayers,
   saveRoster,
   saveTeamColors,
@@ -30,7 +32,7 @@ export default function App() {
   const [roster, setRoster] = useState<RosterEntry[]>(() => loadRoster());
   const [teamColors, setTeamColors] = useState<string[]>(() => loadTeamColors());
   const [teamCount, setTeamCount] = useState<number>(() => loadTeamCount(2));
-  const [optionCount, setOptionCount] = useState<number>(1);
+  const [optionCount, setOptionCount] = useState<number>(() => loadOptionCount(1));
   const [drawOptions, setDrawOptions] = useState<DrawOption[] | null>(null);
   const [drawError, setDrawError] = useState<string | null>(null);
 
@@ -45,6 +47,10 @@ export default function App() {
   useEffect(() => {
     saveTeamCount(teamCount);
   }, [teamCount]);
+
+  useEffect(() => {
+    saveOptionCount(optionCount);
+  }, [optionCount]);
 
   useEffect(() => {
     saveTeamColors(teamColors);
