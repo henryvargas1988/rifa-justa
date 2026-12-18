@@ -52,7 +52,7 @@ describe('imageExporter', () => {
     const result = await shareOrDownloadFiles([file], 'Equipos RifaJusta');
 
     expect(result).toBe('shared');
-    expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(shareMock).toHaveBeenCalledWith({ files: [file] });
   });
 
   it('usa descarga como respaldo cuando navigator.canShare no está disponible', async () => {

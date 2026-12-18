@@ -254,7 +254,7 @@ export function triggerFileDownload(file: File): void {
 
 export async function shareOrDownloadFiles(
   files: readonly File[],
-  title = 'Equipos RifaJusta',
+  _title?: string,
 ): Promise<'shared' | 'downloaded'> {
   if (
     typeof navigator !== 'undefined' &&
@@ -263,7 +263,6 @@ export async function shareOrDownloadFiles(
     navigator.canShare({ files: [...files] })
   ) {
     await navigator.share({
-      title,
       files: [...files],
     });
     return 'shared';
