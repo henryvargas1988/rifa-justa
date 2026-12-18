@@ -400,7 +400,7 @@ export function ParticipantInput({
           >
             {[1, 2, 3, 4, 5].map((lvl) => (
               <option key={lvl} value={lvl}>
-                Nivel {lvl}
+                ★ {lvl}
               </option>
             ))}
           </select>
