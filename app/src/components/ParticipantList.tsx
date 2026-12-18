@@ -140,7 +140,7 @@ export function ParticipantList({
               >
                 {[1, 2, 3, 4, 5].map((lvl) => (
                   <option key={lvl} value={lvl}>
-                    ★{lvl}
+                    {lvl}★
                   </option>
                 ))}
               </select>
@@ -175,7 +175,7 @@ export function ParticipantList({
           >
             {[1, 2, 3, 4, 5].map((lvl) => (
               <option key={lvl} value={lvl}>
-                ★{lvl}
+                {lvl}★
               </option>
             ))}
           </select>
@@ -206,7 +206,7 @@ export function ParticipantList({
                   aria-label={`Reutilizar a ${entry.name}`}
                   onClick={() => onAddFromRoster(entry)}
                 >
-                  + {entry.name} <span className="habitual-chip-lvl">★{entry.level}</span>
+                  + {entry.name} <span className="habitual-chip-lvl">{entry.level}★</span>
                 </button>
                 <button
                   type="button"

@@ -269,7 +269,7 @@ export function TeamsResult({
                         >
                           <span>{player.name}</span>
                           {showLevelsPreview && (
-                            <span className="pill-level">★{player.level}</span>
+                            <span className="pill-level">{player.level}★</span>
                           )}
                         </li>
                       ))}
