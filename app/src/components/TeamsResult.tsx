@@ -6,7 +6,6 @@ import {
   buildExportFiles,
   shareOrDownloadFiles,
   triggerFileDownload,
-  type ImageFormat,
 } from '../services/imageExporter';
 
 interface TeamsResultProps {
@@ -24,7 +23,7 @@ export function TeamsResult({
 }: TeamsResultProps) {
   const [showLevelsPreview, setShowLevelsPreview] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
-  const [format, setFormat] = useState<ImageFormat>('png');
+  const format = 'png' as const;
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied'>('idle');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -111,8 +110,8 @@ export function TeamsResult({
 
       <div className="export-toolbar" aria-label="Opciones de exportación de imagen">
         <div className="format-row">
-          <span className="format-label">Formato y estilo:</span>
-          <div className="format-pills" role="group" aria-label="Formato de imagen">
+          <span className="format-label">Estilo de imagen:</span>
+          <div className="format-pills">
             <button
               type="button"
               className={`pill-btn ${showColorPicker ? 'is-active' : ''}`}
@@ -120,22 +119,6 @@ export function TeamsResult({
               onClick={() => setShowColorPicker((v) => !v)}
             >
               Colores
-            </button>
-            <button
-              type="button"
-              className={`pill-btn ${format === 'png' ? 'is-active' : ''}`}
-              aria-pressed={format === 'png'}
-              onClick={() => setFormat('png')}
-            >
-              PNG
-            </button>
-            <button
-              type="button"
-              className={`pill-btn ${format === 'jpg' ? 'is-active' : ''}`}
-              aria-pressed={format === 'jpg'}
-              onClick={() => setFormat('jpg')}
-            >
-              JPG
             </button>
           </div>
         </div>

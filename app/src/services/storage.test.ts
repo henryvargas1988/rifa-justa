@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  loadDrawOptions,
   loadOptionCount,
   loadPlayers,
   loadRoster,
   loadTeamCount,
+  saveDrawOptions,
   saveOptionCount,
   savePlayers,
   saveRoster,
@@ -71,5 +73,34 @@ describe('storage service', () => {
 
     window.localStorage.setItem('rifa_justa_option_count_v1', '9');
     expect(loadOptionCount()).toBe(1);
+  });
+
+  it('guarda, recupera y limpia las opciones de sorteo generadas', () => {
+    expect(loadDrawOptions()).toBeNull();
+    const sample = [
+      {
+        optionIndex: 1,
+        maxLevelDiff: 0,
+        teams: [
+          {
+            index: 1,
+            players: [{ id: '1', name: 'Ana', level: 4 }],
+            totalLevel: 4,
+            averageLevel: 4,
+          },
+          {
+            index: 2,
+            players: [{ id: '2', name: 'Luis', level: 4 }],
+            totalLevel: 4,
+            averageLevel: 4,
+          },
+        ],
+      },
+    ];
+    saveDrawOptions(sample);
+    expect(loadDrawOptions()).toEqual(sample);
+
+    saveDrawOptions(null);
+    expect(loadDrawOptions()).toBeNull();
   });
 });

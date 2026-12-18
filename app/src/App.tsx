@@ -6,11 +6,13 @@ import { normalizePlayerKey, type RosterEntry } from './domain/rosterMatcher';
 import { generateDrawOptions, type DrawOption } from './domain/teamBalancer';
 import { shortenToFirstNames } from './domain/textListParser';
 import {
+  loadDrawOptions,
   loadOptionCount,
   loadPlayers,
   loadRoster,
   loadTeamColors,
   loadTeamCount,
+  saveDrawOptions,
   saveOptionCount,
   savePlayers,
   saveRoster,
@@ -33,7 +35,7 @@ export default function App() {
   const [teamColors, setTeamColors] = useState<string[]>(() => loadTeamColors());
   const [teamCount, setTeamCount] = useState<number>(() => loadTeamCount(2));
   const [optionCount, setOptionCount] = useState<number>(() => loadOptionCount(1));
-  const [drawOptions, setDrawOptions] = useState<DrawOption[] | null>(null);
+  const [drawOptions, setDrawOptions] = useState<DrawOption[] | null>(() => loadDrawOptions());
   const [drawError, setDrawError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,6 +58,10 @@ export default function App() {
     saveTeamColors(teamColors);
   }, [teamColors]);
 
+  useEffect(() => {
+    saveDrawOptions(drawOptions);
+  }, [drawOptions]);
+
   function handleAddPlayers(
     drafts: DraftPlayer[],
     mode: 'append' | 'replace',
@@ -68,6 +74,7 @@ export default function App() {
       }));
       setPlayers(newItems);
       setRoster((prev) => upsertRosterEntries(prev, newItems));
+      setDrawOptions(null);
       setDrawError(null);
       return { added: newItems.length, skippedDuplicates: 0 };
     }
@@ -116,7 +123,13 @@ export default function App() {
   }
 
   function handleRemovePlayer(id: string) {
-    setPlayers((prev) => prev.filter((p) => p.id !== id));
+    setPlayers((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      if (next.length === 0) {
+        setDrawOptions(null);
+      }
+      return next;
+    });
     setDrawError(null);
   }
 

@@ -133,7 +133,7 @@ test('PWA: expone manifest válido, meta tags de iOS y registra Service Worker',
   expect(consoleErrors).toEqual([]);
 });
 
-test('multi-opción y exportación de imagen JPG combinada sin errores de consola', async ({
+test('multi-opción, persistencia de opciones y exportación de imagen PNG combinada sin errores de consola', async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -154,12 +154,14 @@ test('multi-opción y exportación de imagen JPG combinada sin errores de consol
   await expect(page.getByRole('heading', { name: 'OPCIÓN 1' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'OPCIÓN 2' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'JPG' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'OPCIÓN 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'OPCIÓN 2' })).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar todas (1 imagen)' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('rifajusta-opciones.jpg');
+  expect(download.suggestedFilename()).toBe('rifajusta-opciones.png');
 
   expect(consoleErrors).toEqual([]);
 });

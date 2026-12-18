@@ -1,4 +1,5 @@
 import { normalizePlayerKey, type RosterEntry } from '../domain/rosterMatcher';
+import type { DrawOption } from '../domain/teamBalancer';
 import { isValidTeamColorId } from '../domain/teamColors';
 
 export interface StoredPlayer {
@@ -10,6 +11,7 @@ export interface StoredPlayer {
 const PLAYERS_KEY = 'rifa_justa_players_v1';
 const TEAM_COUNT_KEY = 'rifa_justa_team_count_v1';
 const OPTION_COUNT_KEY = 'rifa_justa_option_count_v1';
+const DRAW_OPTIONS_KEY = 'rifa_justa_draw_options_v1';
 const ROSTER_KEY = 'rifa_justa_roster_v1';
 const TEAM_COLORS_KEY = 'rifa_justa_team_colors_v1';
 
@@ -162,6 +164,37 @@ export function saveOptionCount(count: number): void {
   try {
     const clamped = Math.min(5, Math.max(1, Math.round(count)));
     window.localStorage.setItem(OPTION_COUNT_KEY, String(clamped));
+  } catch {
+    // Ignorar fallo de cuota.
+  }
+}
+
+export function loadDrawOptions(): DrawOption[] | null {
+  try {
+    const raw = window.localStorage.getItem(DRAW_OPTIONS_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    const valid = parsed.every(
+      (opt) =>
+        opt &&
+        typeof opt === 'object' &&
+        typeof (opt as DrawOption).optionIndex === 'number' &&
+        Array.isArray((opt as DrawOption).teams),
+    );
+    return valid ? (parsed as DrawOption[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDrawOptions(options: readonly DrawOption[] | null): void {
+  try {
+    if (!options || options.length === 0) {
+      window.localStorage.removeItem(DRAW_OPTIONS_KEY);
+    } else {
+      window.localStorage.setItem(DRAW_OPTIONS_KEY, JSON.stringify(options));
+    }
   } catch {
     // Ignorar fallo de cuota.
   }
